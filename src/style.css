@@ -3,3 +3,32 @@
 
 /* Source material and explanations use comfortable reading sizes. */
 .source-text,.model-card p,.compact-text,.protocol{font-size:16px}.source-meta,.model-card summary,.model-card blockquote,.case-table td,.panel-sub,.badge{font-size:14px}.case-table th,.filters label>span{font-size:13px}
+
+/* Methodology uses role colours, rather than provider/model identifiers. */
+.method-purpose{margin-bottom:22px;border-left:4px solid var(--teal)}
+.method-purpose p{font-size:17px;max-width:1120px;margin-top:10px;line-height:1.75}
+.method-facts{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.method-facts span{font-size:13px;font-weight:600;padding:8px 12px;border-radius:6px;background:var(--pale)}
+.method-figure-panel{margin-bottom:22px}.method-figure{margin:0}.method-diagram-scroll{overflow-x:auto;max-width:100%;border-radius:10px;background:#fbfdfe}
+.method-diagram{width:100%;min-width:1040px;height:auto;display:block}
+.method-diagram text{font-family:Segoe UI,Arial,sans-serif;fill:#193c50;font-size:18px}
+.method-diagram .method-heading{font-size:21px;font-weight:700}
+.method-diagram .method-emphasis{font-weight:650;fill:#087f8c}
+.method-diagram .method-caption{font-size:16px;fill:#607785}
+.method-diagram .method-branch{font-size:16px;font-weight:750;fill:#087f8c}
+.method-input rect{fill:#edf4f7;stroke:#d4e3e9}.method-evidence rect{fill:#e9f4f4;stroke:#b4d8d9}
+.method-assessor rect{fill:#fff;stroke:#8cbec5;stroke-width:2}.method-gate path{fill:#e5f2f3;stroke:#087f8c;stroke-width:2}
+.method-retain rect{fill:#edf6f1;stroke:#abcdbb}.method-reviewer rect{fill:#edf1f8;stroke:#aebfd8}
+.method-final rect{fill:#193c50}.method-final text{fill:#fff}
+.method-figure figcaption{font-size:14px;line-height:1.7;color:var(--muted);padding:18px 6px 0}
+.method-rules{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:22px}
+.method-rules h2,.method-details h2{font-size:19px;line-height:1.4;margin-bottom:12px}
+.method-rules p,.method-rules li,.method-details p{font-size:16px;line-height:1.75}
+.method-rules ul{padding-left:20px;margin:0}.method-rules li{padding:3px 0}
+.filters{grid-template-columns:minmax(240px,2fr) minmax(140px,1fr) minmax(185px,1.2fr) minmax(180px,1.1fr) auto}
+@media(max-width:1150px){.method-rules{grid-template-columns:1fr}.filters{grid-template-columns:2fr 1fr 1fr}}
+@media(max-width:700px){.filters{grid-template-columns:1fr 1fr}.method-purpose p{font-size:16px}.method-facts{gap:7px}.method-facts span{font-size:12px}.method-diagram{min-width:1040px}.method-figure-panel .panel-sub::after{content:' Scroll the diagram horizontally to see every step.'}}
+
+[hidden]{display:none!important}
+
+.method-input text,.method-evidence text{font-size:16px}.method-input .method-heading,.method-evidence .method-heading{font-size:18px}
