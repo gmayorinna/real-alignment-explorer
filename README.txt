@@ -1,6 +1,6 @@
 REAL Alignment Explorer
 
-Private dashboard for 105 project-CPF outcome pairs, 24 projects and 10 countries.
+Dashboard for 105 project-CPF outcome pairs, 24 projects and 10 countries.
 The default comparison uses the 101 pairs with original Gemini 2.5 Flash results.
 
 Files
@@ -16,9 +16,9 @@ Build and preview
   Open http://127.0.0.1:8080
 
 No model API keys, Databricks tokens or Python environment are needed to view it.
-The hosted site is restricted to the owner's account. Repository access and site
-access are separate. Keep the repository private because it includes full source
-extracts and model outputs.
+The GitHub repository and GitHub Pages dashboard are public. The published
+snapshot includes source extracts and model outputs. No credentials are included.
+The GitHub Actions workflow publishes only when started manually.
 
 Updating results
   Replace data/snapshot.json with a new dashboard data.json export.
