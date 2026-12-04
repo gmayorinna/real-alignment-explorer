@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.zip
+*.tar.gz
+.sites-runtime/
+.sites-checkout/
+__pycache__/
+.DS_Store
