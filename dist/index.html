@@ -57,7 +57,7 @@
 let D=JSON.parse(document.getElementById('embedded-data').textContent);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S={page:'overview',models:new Set(['legacy','a','b','decision','ergo']),query:'',country:'',scope:'matched',filter:'all',tablePage:0,exampleModel:'ergo',common:false,caseId:null};
+const S={page:'overview',models:new Set(['legacy','a','b','decision','ergo','haiku']),query:'',country:'',scope:'matched',filter:'all',tablePage:0,exampleModel:'haiku',common:false,caseId:null};
 const titles={overview:['From scores to sources.','Compare model decisions. Open a case to see exactly what was assessed and why.'],cases:['Every project. Every outcome.','Search by P-number, project name, country or CPF outcome. Results open with their original source text.'],examples:['See what each grade means.','Real saved cases across the scale, with model explanations and supporting quotations.'],methodology:['How the assessment works.','A clear process for testing relevance, grading contribution and reviewing specific disagreements.']};
 const gradeNames=['Minimal','Limited','Moderate','Substantial','Strong','Exceptional'];
 const binary=a=>a&&['Relevant','Irrelevant'].includes(a.relevance);

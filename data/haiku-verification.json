@@ -1,0 +1,39 @@
+{
+  "verified_at": "2026-12-07T13:45:45.439240+00:00",
+  "passed": true,
+  "model": "us.anthropic.claude-haiku-5-5",
+  "experiment_id": "303307b7e91d089144e29af5d4ba8fd92450a95f1ffacc5038536a6dad49d5f0",
+  "source_bundle_sha256": "c04d78fee921aa19fcdd85a3e0e2bdaf36ab483898f5e9e6c49e860cd2cb4cd9",
+  "pairs": 105,
+  "projects": 24,
+  "countries": 10,
+  "relevance": {
+    "Irrelevant": 20,
+    "Relevant": 85
+  },
+  "grades": {
+    "0": 5,
+    "1": 36,
+    "2": 28,
+    "3": 11,
+    "4": 4,
+    "5": 0
+  },
+  "score_status": {
+    "gate_conflict": 1,
+    "scored": 84,
+    "skipped_irrelevant": 20
+  },
+  "verified_quotes": 420,
+  "saved_api_attempts": 197,
+  "new_api_calls": 0,
+  "unscored_relevant_cases": [
+    {
+      "country": "Liberia",
+      "project_id": "P172012",
+      "outcome": "Reduced learning poverty",
+      "status": "gate_conflict",
+      "explanation": "The saved upstream Relevant decision is not supported by the supplied original project text. The CPF outcome 'Reduced learning poverty' concerns foundational literacy and numeracy, school access, and vulnerable children in Liberia's primary and ECE system. The project is the Liberia Sustainable Management of Fisheries Project, whose PDO is to 'improve fisheries management and enhance livelihood and income.' Its financed activities cover fisheries governance, NaFAA institutional and staff capacity, an MCS and information system, a Fisheries Program at the University of Liberia, artisanal landing sites, a Mesurado fishing port, women's fish-business support, the Klay aquaculture hatchery, and a CERC. None of these is a documented school, teacher, curriculum, learning-assessment, or early-childhood activity. The nearest items are tertiary fisheries education at UoL and training for NaFAA staff and women fish processors. These do not target the foundational learning of children that the CPF outcome measures, so I could not identify a specific financed feature that connects to the outcome's pathway."
+    }
+  ]
+}
