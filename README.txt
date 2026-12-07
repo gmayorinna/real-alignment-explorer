@@ -1,7 +1,14 @@
 REAL Alignment Explorer
 
 Dashboard for 105 project-CPF outcome pairs, 24 projects and 10 countries.
-The default comparison uses the 101 pairs with original Gemini 2.5 Flash results.
+The default comparison shows all 105 pairs. A matched-sample filter restricts
+the comparison to the 101 pairs with original Gemini 2.5 Flash results.
+
+Explore
+  Overview: model coverage, relevance/strength charts, findings and agreement.
+  Project & outcome search: country/P-number filters and original source text.
+  Representative cases: label/grade coverage, disagreements and review outcomes.
+  Methodology: original A/B review workflow and separate model-test procedures.
 
 Files
   src/                 HTML template, CSS and browser JavaScript
@@ -32,3 +39,6 @@ Interpretation
   Original Gemini 2.5 Flash encoded Irrelevant as 0.
   Microsoft Decision-1.1 has binary relevance/probabilities, without grades.
   Missing or withheld decisions are excluded from chart bars, never recoded.
+  Common Relevant only compares grades on pairs graded by every selected model.
+  Pairwise relevance agreement uses each pair of models' answered denominator.
+  Example cases illustrate saved outcomes; they are not a statistical sample.
