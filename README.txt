@@ -5,10 +5,10 @@ The default comparison shows all 105 pairs. A matched-sample filter restricts
 the comparison to the 101 pairs with original Gemini 2.5 Flash results.
 
 Explore
-  Overview: model coverage, relevance/strength charts, findings and agreement.
-  Project & outcome search: country/P-number filters and original source text.
-  Representative cases: label/grade coverage, disagreements and review outcomes.
-  Methodology: original A/B review workflow and separate model-test procedures.
+  Overview: goal, project example, result charts, evidence-linked findings and agreement.
+  Methodology: workflow figure, saved model settings, role/prompt excerpts and worked cases.
+  Representative cases: evidence-to-decision flows and examples across labels/grades.
+  All results: searchable model comparison with parallel justifications and quotations.
 
 Files
   src/                 HTML template, CSS and browser JavaScript
@@ -16,6 +16,7 @@ Files
   build.mjs            Dependency-free Node.js build
   dist/                Built standalone HTML and refreshable JSON snapshot
   .openai/hosting.json Hosting project identity; contains no credentials
+  scripts/             Saved-snapshot review and quotation/configuration audit
 
 Build and preview
   node build.mjs
@@ -42,3 +43,10 @@ Interpretation
   Common Relevant only compares grades on pairs graded by every selected model.
   Pairwise relevance agreement uses each pair of models' answered denominator.
   Example cases illustrate saved outcomes; they are not a statistical sample.
+
+Saved-data review
+  python scripts/review_snapshot.py
+  Requires the local frozen comparison manifest and source-plan protocols.
+  Writes a staged snapshot and audit under LOCALAPPDATA/REALOutcomes.
+  Verifies every stored quotation and source-country link; derives workflow
+  counts and confirms the saved model settings. It makes no model API calls.
