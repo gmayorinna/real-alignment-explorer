@@ -9,6 +9,8 @@ Explore
   Methodology: workflow figure, saved model settings, role/prompt excerpts and worked cases.
   Representative cases: evidence-to-decision flows and examples across labels/grades.
   All results: searchable model comparison with parallel justifications and quotations.
+  Benchmarks & cost: saved repeatability and prompt tests, planned checks, model
+  cost estimates and average cost per project, including recorded corrections.
 
 Files
   src/                 HTML template, CSS and browser JavaScript
@@ -50,3 +52,19 @@ Saved-data review
   Writes a staged snapshot and audit under LOCALAPPDATA/REALOutcomes.
   Verifies every stored quotation and source-country link; derives workflow
   counts and confirms the saved model settings. It makes no model API calls.
+
+Haiku judge pilot
+  Twelve selected disagreement cases, each assessed in two anonymous answer orders.
+  The original-order Haiku judgment is compared with Terra and Haiku's earlier
+  independent answer. The reversed order measures order sensitivity.
+  Haiku judge outputs are additional assessments, preserving original workflow finals.
+
+Cost estimates
+  Rates come from the user-supplied mAI Factory catalogue/model entries.
+  Counts include recorded retries and schema/source corrections. Missing usage is
+  unpriced. Gemini thinking output is counted; OpenAI reasoning is already included.
+  Known cache rates are applied; unlisted cache categories use ordinary input rates.
+  Main-comparison costs cover one assessment evaluation; linked repeated and
+  prompt-variation tests and the judge pilot are reported separately. Earlier
+  evidence extraction and non-model infrastructure are outside these estimates.
+  These are catalogue-rate estimates from recorded usage, not invoices.
