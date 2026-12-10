@@ -68,3 +68,11 @@ Cost estimates
   prompt-variation tests and the judge pilot are reported separately. Earlier
   evidence extraction and non-model infrastructure are outside these estimates.
   These are catalogue-rate estimates from recorded usage, not invoices.
+
+Three-model Sankey
+  On Overview, choose three assessments and switch between binary relevance and
+  conditional contribution strength. The same matched cases appear in all three
+  columns. Band width is case count; select a band to inspect its project/outcome
+  cases, source texts and model explanations. Global country/search/case filters
+  apply. Missing or undecided answers and withheld grades are excluded explicitly.
+  The three Sankey selectors are independent of the bar-chart model toggles.
