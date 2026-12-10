@@ -9,8 +9,7 @@ Explore
   Methodology: workflow figure, saved model settings, role/prompt excerpts and worked cases.
   Representative cases: evidence-to-decision flows and examples across labels/grades.
   All results: searchable model comparison with parallel justifications and quotations.
-  Experiments & cost: saved repeatability and prompt tests, model
-  cost estimates and average cost per project, including recorded corrections.
+  Cost estimate: projects analysed and average estimated model cost per project.
 
 Files
   src/                 HTML template, CSS and browser JavaScript
@@ -64,9 +63,9 @@ Cost estimates
   Counts include recorded retries and schema/source corrections. Missing usage is
   unpriced. Gemini thinking output is counted; OpenAI reasoning is already included.
   Known cache rates are applied; unlisted cache categories use ordinary input rates.
-  Main-comparison costs cover one assessment evaluation; linked repeated and
-  prompt-variation tests and the judge pilot are reported separately. Earlier
-  evidence extraction and non-model infrastructure are outside these estimates.
+  Main-comparison costs cover one assessment evaluation; the judge pilot is
+  identified separately. Detailed experiment records remain in the saved JSON.
+  Earlier evidence extraction and non-model infrastructure are outside these estimates.
   These are catalogue-rate estimates from recorded usage, not invoices.
 
 Three-model Sankey
