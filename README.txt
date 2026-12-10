@@ -9,7 +9,7 @@ Explore
   Methodology: workflow figure, saved model settings, role/prompt excerpts and worked cases.
   Representative cases: evidence-to-decision flows and examples across labels/grades.
   All results: searchable model comparison with parallel justifications and quotations.
-  Benchmarks & cost: saved repeatability and prompt tests, planned checks, model
+  Experiments & cost: saved repeatability and prompt tests, model
   cost estimates and average cost per project, including recorded corrections.
 
 Files
