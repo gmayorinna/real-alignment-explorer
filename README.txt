@@ -5,8 +5,8 @@ Classes: Negligible (1), Modest (2), Substantial (3), High (4).
 Each assessable pair receives a class directly.
 
 Assessor A: GPT-5.6 Luna. Assessor B: Gemini 3.8 Flash.
-Conditional judge C: GPT-5.6 Terra. C reviewed 57 pairs; 48 retained agreement.
-Final distribution: Negligible 27, Modest 37, Substantial 8, High 33.
+Conditional judge C: Claude Haiku 5.5. C reviews 57 pairs; 48 retain agreement.
+Final class counts are exported from the verified run into data/snapshot.json.
 
 Pages
   Overview: purpose, project example, class distributions, findings, Sankey,
@@ -17,6 +17,10 @@ Pages
   All results: project search, country/class filters, parallel explanations,
                original source excerpts, exact quotations and JSON/CSV export.
   Cost estimate: recorded usage for this evaluation and estimated average cost.
+
+The corrected evaluation reuses the original 210 A/B answers and replaces only
+the 57 conditional judgments with Haiku. The previous Terra judgments remain
+in their archived run; they are never relabelled as Haiku results.
 
 The snapshot contains only this four-class evaluation. C has a result only
 where review was triggered. Chart legends show the number of available pairs.

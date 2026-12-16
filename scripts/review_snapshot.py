@@ -25,6 +25,7 @@ def validate(data):
         agreed+=a['rating_score']==b['rating_score'];reviewed+='judge' in c['results']
         counts[f['rating_label']]+=1
         for role,result in c['results'].items():
+            if role!='final':assert result['model']==next(m['id'] for m in data['models'] if m['key']==role)
             assert result['decision_status']=='assessed'
             assert type(result['rating_score']) is int and CLASSES[result['rating_label']]==result['rating_score']
             assert result['justification'].strip()

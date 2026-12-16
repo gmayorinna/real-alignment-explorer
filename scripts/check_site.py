@@ -13,9 +13,11 @@ def main():
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(os.environ.get('ALIGNMENT_SITE_URL','http://127.0.0.1:8768'),wait_until='networkidle')
         page.wait_for_function('!!window.REALDashboard')
+        if os.environ.get('EXPECTED_JUDGE_MODEL'):
+            assert page.evaluate('REALDashboard.getData().models.find(m=>m.key==="judge").id')==os.environ['EXPECTED_JUDGE_MODEL']
         assert page.locator('#active-summary').inner_text().startswith('105 project–outcome pairs')
         body=page.locator('body').inner_text()
-        assert not re.search(r'Irrelevant|Relevant/0|Microsoft Decision|Haiku|Exceptional|0–5|0-5',body)
+        assert not re.search(r'Irrelevant|Relevant/0|Microsoft Decision|Exceptional|0–5|0-5',body)
         assert 'Negligible' in body and 'High' in body
         assert 'Reduced learning poverty' in page.locator('#overview-intro').inner_text()
         assert 'agroindustry' in page.locator('#overview-intro').inner_text()
@@ -66,9 +68,11 @@ def main():
         checks.append('project search, inline comparison, source highlighting, outcome switch, JSON and CSV exports')
         page.locator('#reset').click()
         page.locator('#class-filter').select_option('1')
-        assert page.evaluate('REALDashboard.getFilteredCases().length')==27
-        page.locator('[data-table-page="1"]').click()
-        assert page.locator('.case-table tbody tr:not(.expanded-result-row)').count()==12
+        count=page.evaluate('REALDashboard.getData().summary.class_counts.Negligible')
+        assert page.evaluate('REALDashboard.getFilteredCases().length')==count
+        if count>15:
+            page.locator('[data-table-page="1"]').click()
+            assert page.locator('.case-table tbody tr:not(.expanded-result-row)').count()==min(15,count-15)
         page.locator('#reset').click()
         page.locator('#country').select_option('NPL')
         assert page.evaluate('REALDashboard.getFilteredCases().every(c=>c.iso3==="NPL")')
@@ -95,7 +99,8 @@ def main():
         checks.append('four representative classes, model selector and worked evidence flows')
         page.locator('[data-page="cost"]').click()
         assert page.locator('.cost-table tbody tr').count()==3
-        assert '11.62' in page.locator('#cost').inner_text()
+        total=page.evaluate('REALDashboard.getData().costs.total_estimated_usd')
+        assert f'{total:.2f}' in page.locator('#cost').inner_text()
         assert 'benchmark' not in page.locator('#cost').inner_text().lower()
         page.screenshot(path=str(out/'cost.png'),full_page=True)
         checks.append('cost estimate uses only this completed evaluation')

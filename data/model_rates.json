@@ -24,6 +24,17 @@
       "input": 2.2,
       "model": "GPT-5.6 Terra",
       "output": 13.2
+    },
+    "us.anthropic.claude-haiku-5-5": {
+      "model": "Claude Haiku 5.5",
+      "input": 0.1,
+      "output": 0.5,
+      "cache_read": null,
+      "cache_write": null,
+      "threshold": 100000,
+      "long_input": 0.5,
+      "long_output": 2.5,
+      "source": "User-provided mAI Factory catalogue, retained from the saved Haiku comparison"
     }
   }
 }
