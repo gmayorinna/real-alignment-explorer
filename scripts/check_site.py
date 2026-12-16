@@ -82,7 +82,8 @@ def main():
         assert page.locator('.method-diagram').count()==1
         text=page.locator('#methodology').inner_text()
         assert 'four' in text.lower() and 'Negligible' in text and '0–5' not in text
-        assert 'development economist' in text
+        assert page.locator('#methodology .prompt-excerpts').count()==0
+        assert 'exact prompt excerpt' not in text.lower()
         page.screenshot(path=str(out/'methodology_top.png'))
         page.screenshot(path=str(out/'methodology.png'),full_page=True)
         page.locator('[data-page="examples"]').click()
