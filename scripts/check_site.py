@@ -17,6 +17,10 @@ def main():
             assert page.evaluate('REALDashboard.getData().models.find(m=>m.key==="judge").id')==os.environ['EXPECTED_JUDGE_MODEL']
         assert page.locator('#active-summary').inner_text().startswith('105 project–outcome pairs')
         body=page.locator('body').inner_text()
+        assert not re.search(r'\bGPT\b',body,re.I)
+        actual_a=page.evaluate('REALDashboard.getData().models.find(m=>m.key==="a").id')
+        assert actual_a=='gpt-5.6-luna'
+        assert 'Model A' in page.locator('#model-toggles').inner_text()
         assert not re.search(r'Irrelevant|Relevant/0|Microsoft Decision|Exceptional|0–5|0-5',body)
         assert 'Negligible' in body and 'High' in body
         assert 'Reduced learning poverty' in page.locator('#overview-intro').inner_text()
@@ -48,12 +52,14 @@ def main():
         assert page.locator('.expanded-result-row:not([hidden]) .assessment-panel').count()==4
         page.locator('.project-link').first.click()
         assert page.locator('#case-outcome option').count()==5
+        assert not re.search(r'\bGPT\b',page.locator('#case-dialog').inner_text(),re.I)
         page.locator('[data-quote-model="a"]').first.click()
         assert page.locator('#active-quote').count()==1
         with page.expect_download() as downloaded:page.locator('#download-case').click()
         downloaded.value.save_as(out/'case.json')
         case=json.loads((out/'case.json').read_text(encoding='utf-8'))
         assert set(case['case']['results'])>={'a','b','final'}
+        assert case['case']['results']['a']['model']==actual_a
         assert all(a['rating_score'] in (1,2,3,4) for a in case['case']['results'].values())
         page.locator('#case-outcome').select_option(index=1)
         assert page.locator('#case-dialog').evaluate('(x)=>x.open')
@@ -88,6 +94,7 @@ def main():
         assert 'four' in text.lower() and 'Negligible' in text and '0–5' not in text
         assert page.locator('#methodology .prompt-excerpts').count()==0
         assert 'exact prompt excerpt' not in text.lower()
+        assert not re.search(r'\bGPT\b',text,re.I)
         page.screenshot(path=str(out/'methodology_top.png'))
         page.screenshot(path=str(out/'methodology.png'),full_page=True)
         page.locator('[data-page="examples"]').click()
@@ -96,18 +103,22 @@ def main():
         assert page.locator('.example-card').count()==4
         page.locator('#examples .worked-case').first.locator('summary').first.click()
         assert 'independent assessments' in page.locator('#examples .worked-case').first.inner_text().lower()
+        assert not re.search(r'\bGPT\b',page.locator('#examples').inner_text(),re.I)
         checks.append('four representative classes, model selector and worked evidence flows')
         page.locator('[data-page="cost"]').click()
         assert page.locator('.cost-table tbody tr').count()==3
         total=page.evaluate('REALDashboard.getData().costs.total_estimated_usd')
         assert f'{total:.2f}' in page.locator('#cost').inner_text()
         assert 'benchmark' not in page.locator('#cost').inner_text().lower()
+        assert not re.search(r'\bGPT\b',page.locator('#cost').inner_text(),re.I)
+        checks.append('role labels across all pages and case panels; download preserves original model identity')
         page.screenshot(path=str(out/'cost.png'),full_page=True)
         checks.append('cost estimate uses only this completed evaluation')
         page.locator('[data-page="overview"]').click()
         page.locator('#refresh').click()
         page.wait_for_function('document.querySelector("#notice").textContent==="Results reloaded."')
         assert page.evaluate('REALDashboard.getData().summary.pairs')==105
+        assert not re.search(r'\bGPT\b',page.locator('body').inner_text(),re.I)
         page.set_viewport_size({'width':390,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1')
         page.screenshot(path=str(out/'mobile_overview.png'),full_page=True)
