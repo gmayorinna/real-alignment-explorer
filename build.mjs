@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const data=JSON.parse(read('data/snapshot.json'));
-if(data.schema!=='real-alignment-dashboard-v1')throw new Error('Unexpected dashboard data schema');
+if(data.schema!=='real-alignment-dashboard-four-class-v1')throw new Error('Unexpected dashboard data schema');
 const safe=JSON.stringify(data).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
 const css=read('src/style.css'),js=read('src/app.js');
 const html=read('src/index.html').replace('/* DASHBOARD_CSS */',()=>css).replace('/* DASHBOARD_JS */',()=>js).replace('DASHBOARD_DATA',()=>safe);

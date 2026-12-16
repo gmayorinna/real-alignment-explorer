@@ -1,0 +1,29 @@
+{
+  "currency": "USD",
+  "unit": "per million tokens",
+  "source": "User-provided mAI Factory catalogue and model entries",
+  "basis": "Estimates from recorded API usage, not invoices. Known cache rates are applied; unlisted cache categories use the normal input rate. No current-price lookup is implied.",
+  "rates": {
+    "gpt-5.6-luna": {
+      "cache_read": 0.03,
+      "cache_write": null,
+      "input": 0.22,
+      "model": "GPT-5.6 Luna",
+      "output": 1.32
+    },
+    "gemini-3.8-flash": {
+      "cache_read": 0.0825,
+      "cache_write": null,
+      "input": 0.825,
+      "model": "Gemini 3.8 Flash",
+      "output": 4.125
+    },
+    "gpt-5.6-terra": {
+      "cache_read": 0.22,
+      "cache_write": null,
+      "input": 2.2,
+      "model": "GPT-5.6 Terra",
+      "output": 13.2
+    }
+  }
+}
