@@ -27,6 +27,7 @@
     tablePage: 0,
     models: new Set(['a', 'b', 'final']),
     criterion: 'strategy_alignment',
+    matchedCriteria: false,
     caseId: null,
     sankeyModels: ['a', 'b', 'final']
   };
@@ -48,17 +49,69 @@
   const metric = (label, value, note) => `<div class="metric"><div class="metric-label">${esc(label)}</div><div class="metric-value">${value}</div><p class="notes">${esc(note)}</p></div>`;
   const link = (c, text = 'Explore this case') => `<button class="text-button" data-open="${c.case_id}">${esc(text)}</button>`;
 
+  function criterionBadge(a, key) {
+    const row = criterion(a, key);
+    if (!a) return '<span class="muted">Not called</span>';
+    if (!row) return '<span class="muted">Not scored</span>';
+    return row.score === null ? '<span class="missing-label">Unassessable</span>' : `<span class="badge class-${row.score}">${row.score} · ${esc(labels[row.score])}</span>`;
+  }
+
+  function comparisonMatrix(c) {
+    return `<div class="comparison-summary"><h3>Decisions side by side</h3><p class="notes">Each row is one assessment of this project against this CPF outcome. A blank class remains pending when a required criterion is unassessable.</p><div class="table-scroll"><table class="small-table decision-matrix"><thead><tr><th>Assessment</th><th>Relevance</th>${Object.values(criteria).map(n=>`<th>${esc(n)}</th>`).join('')}<th>Final status</th></tr></thead><tbody>${D.models.map(m=>{const a=answer(c,m.key);return `<tr><th style="border-left:3px solid ${m.color}">${esc(m.name)}</th><td>${a?esc(relevant(a)):'Not called'}</td>${Object.keys(criteria).map(k=>`<td>${criterionBadge(a,k)}</td>`).join('')}<td>${esc(status(a))}</td></tr>`;}).join('')}</tbody></table></div></div>`;
+  }
+
+  function readingGuide() {
+    return `<article class="panel reading-guide"><h2>How to read an alignment result</h2><div class="information-grid"><section><h3>Relevant</h3><p>A documented project objective or activity has a causal connection to the selected CPF outcome. The connection can be direct, indirect or limited; the criterion scores describe its strength.</p></section><section><h3>Irrelevant</h3><p>The supplied operative design provides no supported causal connection. The explanation and quotations are retained, and this assessment receives no criterion or combined score.</p></section><section><h3>Pending evidence</h3><p>The assessment has finished, but a required criterion lacks supporting evidence. Available scores remain visible. A missing responsiveness score needs a reference period and dated evidence of change or stability.</p></section></div><p class="notes">The unit of comparison is a project–CPF outcome pair. The same project number can appear in several rows because it is assessed separately against several outcomes.</p><button class="text-button" data-go="methodology">Read the workflow and score definitions</button></article>`;
+  }
+
+  function criterionAgreement(rows) {
+    const matched = rows.filter(c => result(c, 'a').relevance === 'Relevant' && result(c, 'b').relevance === 'Relevant');
+    return `<article class="panel"><h2>Agreement on criterion scores</h2><p class="notes">Only pairs that both A and B judged Relevant are compared here: ${matched.length} pairs. Each criterion uses pairs with an available score from both assessors.</p><div class="table-scroll"><table class="small-table"><thead><tr><th>Criterion</th><th>Both scored</th><th>Same score</th><th>Different score</th><th>Exact agreement</th></tr></thead><tbody>${Object.entries(criteria).map(([k,name])=>{const eligible=matched.filter(c=>Number.isInteger(criterion(answer(c,'a'),k)?.score)&&Number.isInteger(criterion(answer(c,'b'),k)?.score));const agree=eligible.filter(c=>criterion(answer(c,'a'),k).score===criterion(answer(c,'b'),k).score).length;return `<tr><th>${esc(name)}</th><td>${eligible.length}</td><td>${agree}</td><td>${eligible.length-agree}</td><td>${eligible.length?pct(agree,eligible.length):'Not assessable in this sample'}</td></tr>`;}).join('')}</tbody></table></div><p class="notes">Agreement describes consistency between the two assessors on the same inputs.</p></article>`;
+  }
+
+  function coverage(rows) {
+    const countries = [...new Map(rows.map(c => [c.iso3, c.country]))].sort((a, b) => a[1].localeCompare(b[1]));
+    return `<article class="panel"><details><summary>Explore coverage by country</summary><p class="notes">Counts describe the available evaluation sample. One project is counted once per country; the pair count includes each selected CPF outcome assessed for that project.</p><div class="table-scroll"><table class="small-table"><thead><tr><th>Country</th><th>Projects</th><th>Selected outcome areas</th><th>Pairs</th><th>Reviewed by C</th></tr></thead><tbody>${countries.map(([iso,name])=>{const cs=rows.filter(c=>c.iso3===iso);return `<tr><th>${esc(name)}</th><td>${new Set(cs.map(c=>c.project_id)).size}</td><td>${new Set(cs.map(c=>c.outcome_name)).size}</td><td>${cs.length}</td><td>${cs.filter(c=>answer(c,'judge')).length}</td></tr>`;}).join('')}</tbody></table></div></details></article>`;
+  }
+
+  function scoreGuide() {
+    return `<article class="panel score-guide"><h2>From criterion scores to an alignment class</h2><p>The alignment score is the equal-weight mean of the retained or adjudicated criterion scores.</p><div class="score-formula" role="math" aria-label="Alignment score equals 0.25 S plus 0.25 C plus 0.25 R plus 0.25 O">Alignment score = 0.25S + 0.25C + 0.25R + 0.25O</div><div class="information-grid score-tables"><div class="table-scroll"><table class="small-table"><thead><tr><th>Symbol</th><th>Criterion</th><th>Weight</th></tr></thead><tbody>${Object.entries(criteria).map(([k,n],i)=>`<tr><th>${['S','C','R','O'][i]}</th><td>${esc(n)}</td><td>25%</td></tr>`).join('')}</tbody></table></div><div class="table-scroll"><table class="small-table" id="score-thresholds"><thead><tr><th>Unrounded mean</th><th>Class</th></tr></thead><tbody><tr><td>1.00 to below 1.50</td><td>Negligible</td></tr><tr><td>1.50 to below 2.50</td><td>Modest</td></tr><tr><td>2.50 to below 3.50</td><td>Substantial</td></tr><tr><td>3.50 to 4.00</td><td>High</td></tr></tbody></table></div></div><p>All four criteria must be assessable. If any one is missing, the mean and class remain pending and the status is pending evidence; available criterion scores are preserved and weights stay at 25% each. Irrelevant receives no numerical score.</p><p class="notes">Exact midpoint values (1.50, 2.50 and 3.50) enter the higher class. Classification uses the unrounded mean. Each criterion remains visible alongside the combined result.</p></article>`;
+  }
+
+  function highlightSource(caseId, docId, start, length) {
+    const c = D.cases.find(c => c.case_id === caseId);
+    if (!c || ![c.project_document_id, c.cpf_document_id].includes(docId)) return;
+    if (S.caseId !== caseId || !$('#case-dialog').open) openCase(caseId);
+    const text = D.sources[docId]?.text;
+    if (!text || !Number.isInteger(start) || !Number.isInteger(length) || start < 0 || length < 1 || start + length > text.length) return;
+    $$('#case-content [data-source-doc]').forEach(card => {
+      card.querySelector('.source-text').textContent = D.sources[card.dataset.sourceDoc].text;
+    });
+    const card = $$('#case-content [data-source-doc]').find(el => el.dataset.sourceDoc === docId);
+    if (!card) return;
+    card.open = true;
+    card.querySelector('.source-text').innerHTML = esc(text.slice(0, start)) + '<mark id="active-quote" tabindex="-1">' + esc(text.slice(start, start + length)) + '</mark>' + esc(text.slice(start + length));
+    $('#active-quote').scrollIntoView({
+      block: 'center'
+    });
+    $('#active-quote').focus({
+      preventScroll: true
+    });
+  }
+
   function quote(q) {
-    const s = D.sources[q.document_id];
-    return `<blockquote>${esc(q.quote)}</blockquote><p class="notes">${esc(s?.kind==='project'?'Project source':'CPF source')} · ${esc(s?.source_filename)}${q.page?' · page '+esc(q.page):''}<br>${esc(q.supports)}</p>`;
+    const source = D.sources[q.document_id],
+      start = source ? source.text.indexOf(q.quote) : -1;
+    return `<div class="source-quotation"><blockquote>${esc(q.quote)}</blockquote><p class="notes">${esc(source?.kind==='project'?'Project source':'CPF source')} · ${esc(source?.source_filename)}${q.page?' · page '+esc(q.page):''}<br>${esc(q.supports)}</p>${start>=0?`<button class="text-button" data-source-quote="${esc(q.document_id)}" data-source-start="${start}" data-source-length="${q.quote.length}">Show quotation in source text</button>`:''}</div>`;
   }
 
   function assessment(c, k) {
     const a = answer(c, k),
       m = model(k);
-    if (!a) return `<article class="model-card" style="--color:${m.color}"><h3>${esc(m.name)}</h3><p>Not called. The program retained agreement and both assessors’ explanations and citations.</p></article>`;
-    const r = a.result;
-    return `<article class="model-card" style="--color:${m.color}"><header><div class="eyebrow">${esc(m.role)}</div><h3>${esc(m.name)}</h3>${badge(a)}</header><h4>Relevance decision</h4><p>${esc(r.relevance_justification)}</p><details><summary>Supporting relevance quotations (${r.relevance_citations.length})</summary>${r.relevance_citations.map(quote).join('')}</details>${r.criteria.map(x=>`<section class="criterion-detail"><h4>${esc(criteria[x.criterion])} <span class="badge class-${x.score||0}">${x.score?esc(labels[x.score])+' ('+x.score+')':'Unassessable'}</span></h4><p>${esc(x.explanation)}</p>${x.missing_evidence.length?`<p class="missing">Missing evidence: ${esc(x.missing_evidence.join(' '))}</p>`:''}<details><summary>Nearest alternative and quotations (${x.citations.length})</summary><p>${esc(x.nearest_alternative)}</p>${x.citations.map(quote).join('')}</details></section>`).join('')}${r.criteria.length?`<h4>Overall explanation</h4><p>${esc(r.overall_explanation)}</p>`:'<p class="notes">The rubric was not called after this relevance decision.</p>'}${r.resolution?`<details><summary>Adjudicator: accepted and rejected claims</summary>${r.resolution.map(x=>`<p><strong>Assessment ${esc(x.assessment_label)}</strong></p><p>${esc(x.explanation)}</p><p>Accepted: ${esc(x.accepted_claims.join('; '))}</p><p>Rejected: ${esc(x.rejected_claims.join('; '))}</p>${(x.citations||[]).map(quote).join('')}`).join('')}</details>`:''}</article>`;
+    if (!a) return `<article class="model-card" style="--color:${m.color}"><h3>${esc(m.name)}</h3><p>Not called. The program retained agreement and both assessors' explanations and quotations.</p></article>`;
+    const r = a.result,
+      firstQuotes = ['project', 'cpf'].map(kind => r.relevance_citations.find(q => D.sources[q.document_id]?.kind === kind)).filter(Boolean);
+    return `<article class="model-card" data-assessment-case="${c.case_id}" style="--color:${m.color}"><header><div class="eyebrow">${esc(m.role)}</div><h3>${esc(m.name)}</h3>${badge(a)}</header><h4>Why this relevance decision?</h4><p>${esc(r.relevance_justification)}</p>${firstQuotes.map(quote).join('')}<details><summary>All relevance quotations (${r.relevance_citations.length})</summary>${r.relevance_citations.map(quote).join('')}</details>${r.criteria.map(x=>`<details class="criterion-detail"><summary>${esc(criteria[x.criterion])} ${criterionBadge(a,x.criterion)}</summary><p>${esc(x.explanation)}</p>${x.missing_evidence.length?`<p class="missing">Missing evidence: ${esc(x.missing_evidence.join(' '))}</p>`:''}<h4>Why this score rather than the nearest alternative?</h4><p>${esc(x.nearest_alternative)}</p>${x.citations.map(quote).join('')}</details>`).join('')}${r.criteria.length?`<details><summary>Combined explanation</summary><p>${esc(r.overall_explanation)}</p></details>`:'<p class="notes">The rubric stops at this relevance decision.</p>'}${r.resolution?`<details><summary>Adjudicator: claims accepted and rejected</summary>${r.resolution.map(x=>`<h4>Assessment ${esc(x.assessment_label)}</h4><p>${esc(x.explanation)}</p><p>Accepted: ${esc(x.accepted_claims.join('; ')||'None recorded')}</p><p>Rejected: ${esc(x.rejected_claims.join('; ')||'None recorded')}</p>${x.citations.map(quote).join('')}`).join('')}</details>`:''}</article>`;
   }
 
   function distribution(rows, ms, categories, value, title) {
@@ -85,7 +138,7 @@
         svg += `<rect x="${x-ms.length*bw/2+j*bw}" y="${T+ph-h}" width="${bw-3}" height="${h}" fill="${m.color}"><title>${esc(m.name)}: ${esc(cat.label)} — ${n}</title></rect>`;
       });
     });
-    return svg + '</svg><div class="chart-legend">' + ms.map(m => `<span style="--color:${m.color}"><i class="swatch"></i>${esc(m.name)}</span>`).join('') + '</div>' + `<details><summary>Exact counts</summary><div class="table-scroll"><table class="small-table"><thead><tr><th>Assessment</th>${categories.map(c=>`<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${ms.map((m,i)=>`<tr><td>${esc(m.name)}</td>${counts[i].map(n=>`<td>${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+    return svg + '</svg><div class="chart-legend">' + ms.map(m => `<span style="--color:${m.color}"><i class="swatch"></i>${esc(m.name)} &middot; ${rows.filter(c=>answer(c,m.key)).length} pairs</span>`).join('') + '</div>' + `<details><summary>Exact counts</summary><div class="table-scroll"><table class="small-table"><thead><tr><th>Assessment</th>${categories.map(c=>`<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${ms.map((m,i)=>`<tr><td>${esc(m.name)}</td>${counts[i].map(n=>`<td>${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
   }
 
   function sankey(rows) {
@@ -151,33 +204,48 @@
     }));
     svg += '</svg>';
     window.currentRoutes = [...groups.values()];
-    return `<article class="panel"><h2>How the same cases move between assessments</h2><p class="notes">${included.length} matched pairs. Select a band to see its projects and outcomes. Judge C appears only where called.</p><div class="sankey-controls">${keys.map((k,i)=>`<select aria-label="Sankey assessment ${i+1}" data-sankey="${i}">${D.models.map(m=>`<option value="${m.key}" ${m.key===k?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`).join('')}</div><div class="sankey-scroll">${svg}</div><details><summary>Choose an assessment path</summary><div class="route-choices">${[...groups.values()].map((g,i)=>`<button class="button" data-route="${i}">${esc(g.states.join(" ? "))} ? ${g.count}</button>`).join(" ")}</div></details><div id="route-detail"></div></article>`;
+    return `<article class="panel"><h2>How the same cases move between assessments</h2><p class="notes">${included.length} matched pairs. Select a band to see its projects and outcomes. Judge C appears only where called.</p><div class="sankey-controls">${keys.map((k,i)=>`<select aria-label="Sankey assessment ${i+1}" data-sankey="${i}">${D.models.map(m=>`<option value="${m.key}" ${m.key===k?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`).join('')}</div><div class="sankey-scroll">${svg}</div><details><summary>Choose an assessment path</summary><div class="route-choices">${[...groups.values()].map((g,i)=>`<button class="button" data-route="${i}">${esc(g.states.join(' / '))} ? ${g.count}</button>`).join(" ")}</div></details><div id="route-detail"></div></article>`;
   }
 
   function example(c, category) {
-    return `<details class="worked-case"><summary><strong>${esc(category)} · ${esc(c.country)} · ${esc(c.project_id)}</strong><span>${esc(c.outcome_name)}</span></summary><div class="worked-body"><h3>${esc(c.project_name)}</h3><div class="mini-flow"><span>Project + CPF</span> → <span>Source evidence</span> → <span>A + B relevance</span> → <span>Relevant: four criteria</span> → <span>${answer(c,'judge')?'C adjudicates':'Retain agreement'}</span></div><p>${esc(c.outcome_description)}</p><div class="compare-cards">${['a','b',...(answer(c,'judge')?['judge']:[]),'final'].map(k=>assessment(c,k)).join('')}</div>${link(c,'Read original source text and extracted evidence')}</div></details>`;
+    const a = answer(c, 'a'),
+      b = answer(c, 'b'),
+      f = answer(c, 'final');
+    const strategy = criterion(f, 'strategy_alignment');
+    const explanation = category.startsWith('Strategy alignment') ?
+      'This case illustrates the strategy-alignment criterion: ' + strategy.score + ' (' + labels[strategy.score] + '). Review the quoted operative activities and the nearest-alternative explanation. The criterion rating is separate from the combined alignment class.' :
+      category === 'Relevance disagreement' ?
+      'A selected ' + relevant(a) + ' and B selected ' + relevant(b) + '. The final relevance decision is ' + relevant(f) + '. Compare which operative activity and causal pathway each assessor accepted.' :
+      category === 'Agreement retained' ?
+      'The assessors agreed on the decisions and criterion scores, with no review trigger. Both explanations and quotation sets were retained.' :
+      'The final relevance decision is Irrelevant. Read the source-based explanation for why this project does not establish a supported contribution to the selected outcome.';
+    return `<details class="worked-case"><summary><strong>${esc(category)} · ${esc(c.country)} · ${esc(c.project_id)}</strong><span>${esc(c.outcome_name)}</span></summary><div class="worked-body"><h3>${esc(c.project_name)}</h3><p class="example-purpose">${esc(explanation)}</p><div class="mini-flow"><span>Project + CPF</span> → <span>Evidence</span> → <span>A/B relevance screens</span> → <span>Relevant assessments: four criteria</span> → <span>${answer(c,'judge')?'C adjudicates':'Retain agreement'}</span></div><p>${esc(c.outcome_description)}</p>${comparisonMatrix(c)}<p><strong>Final relevance:</strong> ${esc(relevant(answer(c,'final')))}. <strong>Class:</strong> ${esc(status(answer(c,'final')))}.</p><div class="compare-cards">${['a','b',...(answer(c,'judge')?['judge']:[]),'final'].map(k=>assessment(c,k)).join('')}</div>${link(c,'Read supplied source text and organised evidence')}</div></details>`;
   }
 
   function overview(rows) {
-    const fin = rows.map(c => answer(c, 'final')),
-      r = fin.filter(a => relevant(a) === 'Relevant').length,
-      irr = fin.filter(a => relevant(a) === 'Irrelevant').length,
-      pending = fin.filter(a => a.aggregate.status === 'pending_evidence').length,
+    const finals = rows.map(c => answer(c, 'final')),
+      r = finals.filter(a => relevant(a) === 'Relevant').length,
+      irr = finals.filter(a => relevant(a) === 'Irrelevant').length,
+      pending = finals.filter(a => a.aggregate.status === 'pending_evidence').length,
       reviewed = rows.filter(c => answer(c, 'judge')).length,
       agree = rows.filter(same).length;
-    const chosen = rows.find(c => c.project_id === 'P510448') || rows[0];
-    $('#overview-intro').innerHTML = chosen ? `<article class="panel opening-example"><div class="eyebrow">ONE PROJECT · ONE CPF OUTCOME</div><h2>${esc(chosen.project_name)}</h2><p>${esc(chosen.country)} · ${esc(chosen.project_id)}</p><h3>${esc(chosen.outcome_name)}</h3><p>${esc(short(chosen.outcome_description,450))}</p>${badge(answer(chosen,'final'))}<p>${esc(short(result(chosen,'final').relevance_justification,650))}</p>${link(chosen,'Compare decisions and supporting text')}</article>` : '';
-    const chartCats = [{
+    const first = rows.find(c => c.project_id === 'P510448' && c.outcome_name.toLowerCase().includes('learning poverty')) || rows[0];
+    const other = first && rows.find(c => c.project_id === first.project_id && c.iso3 === first.iso3 && c.case_id !== first.case_id && criterion(answer(c, 'final'), 'strategy_alignment')?.score === 1);
+    const project = first && D.sources[first.project_document_id],
+      objective = project?.evidence.outcomes.find(o => o.level === 'pdo')?.description;
+    $('#overview-intro').innerHTML = first ? `<article class="panel opening-example"><div class="eyebrow">${other?'ONE PROJECT · TWO OUTCOMES':'ONE PROJECT · ONE OUTCOME'}</div><h2>${esc(first.project_name)}</h2><p class="case-caption">${esc(first.country)} · ${esc(first.project_id)}</p>${objective?`<p>${esc(objective)}</p>`:''}<div class="opening-outcomes">${[first,...(other?[other]:[])].map(c=>`<section class="outcome-example"><div class="eyebrow">CPF OUTCOME</div><h3>${esc(c.outcome_name)}</h3>${badge(answer(c,'final'))}<p><strong>Strategy alignment:</strong> ${criterionBadge(answer(c,'final'),'strategy_alignment')}</p><p>${esc(short(result(c,'final').relevance_justification,550))}</p>${link(c,'Compare the decisions and source quotations')}</section>`).join('')}</div><p class="notes">Relevance establishes a supported connection. The criterion scores describe how strong and appropriate the documented contribution is.</p></article>` : '';
+    const categories = [{
       key: 'Relevant',
       label: 'Relevant'
     }, {
       key: 'Irrelevant',
       label: 'Irrelevant'
-    }, {
+    }];
+    if (rows.some(c => selected().some(m => answer(c, m.key) && result(c, m.key).relevance === null))) categories.push({
       key: 'Unassessable',
       label: 'Unassessable'
-    }];
-    const critCats = [1, 2, 3, 4].map(n => ({
+    });
+    const scoreCategories = [1, 2, 3, 4].map(n => ({
       key: n,
       label: n + ' · ' + labels[n]
     })).concat([{
@@ -187,12 +255,19 @@
       key: 'gated',
       label: 'Not scored: gate'
     }]);
-    return `<div class="metrics">${metric('Project–outcome pairs',rows.length,'One project assessed separately against each CPF outcome')}${metric('Relevant / Irrelevant',r+' / '+irr,'Final binary relevance decisions')}${metric('Conditional reviews',reviewed,pct(reviewed,rows.length)+' of these pairs')}${metric('Overall classes pending',pending,'A required criterion lacks evidence')}</div><article class="panel"><h2>Relevance decisions by assessment</h2><p class="notes">A and B assessed every pair. C assessed only triggered cases; its denominator is ${reviewed}. The workflow result retains agreement or follows adjudication.</p>${distribution(rows,selected(),chartCats,a=>a?relevant(a):null,'Binary relevance distribution')}</article><article class="panel"><h2>Scores within Relevant pairs</h2><label>Criterion <select id="criterion">${Object.entries(criteria).map(([k,n])=>`<option value="${k}" ${k===S.criterion?'selected':''}>${n}</option>`).join('')}</select></label><p class="notes">These are individual criterion scores, not overall alignment classes. Unassessable means required evidence is missing. Not scored: gate means the model did not select Relevant.</p>${distribution(rows,selected(),critCats,a=>!a?null:relevant(a)!=='Relevant'?'gated':criterion(a)?.score??'missing','Criterion score distribution')}</article><article class="panel"><h2>Three findings</h2><div class="findings-grid"><section><h3>${rows.length-agree} relevance disagreements</h3><p>A and B agree on relevance for ${agree}/${rows.length} pairs (${pct(agree,rows.length)}). Compare their cited operative activities to inspect the relevance boundary.</p></section><section><h3>${reviewed} cases reviewed</h3><p>The judge is called for a relevance difference, any criterion score difference, evidence sufficiency differences, or a source-supported review request. ${rows.length-reviewed} retain agreement.</p></section><section><h3>${pending} overall classes pending</h3><p>Responsiveness needs a reference period and dated evidence of changes or stability. The current inputs do not establish that criterion. Available criterion scores and relevance decisions remain visible.</p></section></div></article>${sankey(rows)}<article class="panel"><h2>A/B relevance agreement</h2><p>${agree}/${rows.length} pairs · ${pct(agree,rows.length)}</p><div class="table-scroll"><table class="small-table"><thead><tr><th>A / B</th><th>Relevant</th><th>Irrelevant</th></tr></thead><tbody>${['Relevant','Irrelevant'].map(a=>`<tr><th>${a}</th>${['Relevant','Irrelevant'].map(b=>`<td>${rows.filter(c=>result(c,'a').relevance===a&&result(c,'b').relevance===b).length}</td>`).join('')}</tr>`).join('')}</tbody></table></div></article>`;
+    const chartRows = S.matchedCriteria ? rows.filter(c => selected().every(m => Number.isInteger(criterion(answer(c, m.key))?.score))) : rows;
+    const disagreements = rows.filter(c => !same(c)),
+      reviewedDisagreements = disagreements.filter(c => answer(c, 'judge')),
+      resolvedRelevant = reviewedDisagreements.filter(c => result(c, 'final').relevance === 'Relevant').length;
+    const reasons = new Map();
+    for (const c of rows)
+      for (const t of c.review_triggers) reasons.set(t, (reasons.get(t) || 0) + 1);
+    return `<div class="metrics">${metric('Project–outcome pairs',rows.length,new Set(rows.map(c=>c.iso3+'|'+c.project_id)).size+' projects in '+new Set(rows.map(c=>c.iso3)).size+' countries')}${metric('Relevant / Irrelevant',r+' / '+irr,'Final binary relevance decisions')}${metric('Conditional reviews',reviewed,pct(reviewed,rows.length)+' of these pairs')}${metric('Overall classes pending',pending,'A required criterion lacks evidence')}</div>${readingGuide()}<article class="panel"><h2>Relevance decisions by assessment</h2><p class="notes">A and B assessed every pair. Judge C assessed ${reviewed} triggered pairs. Counts for C therefore use that smaller sample. The workflow result uses retained agreement or adjudication.</p>${distribution(rows,selected(),categories,a=>a?relevant(a):null,'Binary relevance distribution')}</article><article class="panel"><h2>Scores within Relevant pairs</h2><div class="chart-options"><label>Criterion <select id="criterion">${Object.entries(criteria).map(([k,n])=>`<option value="${k}" ${k===S.criterion?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="matched-option"><input type="checkbox" id="matched-criteria" ${S.matchedCriteria?'checked':''}> Compare only pairs scored by every selected assessment</label></div><p class="notes">Individual criterion scores are shown here. Unassessable means required evidence is missing; Not scored: gate means the model did not select Relevant.${S.matchedCriteria?' This chart contains '+chartRows.length+' matched assessable pairs.':''}</p>${S.matchedCriteria&&!chartRows.length?'<p class="empty">No matched assessable scores for this criterion and model selection.</p>':distribution(chartRows,selected(),scoreCategories,a=>!a?null:relevant(a)!=='Relevant'?'gated':criterion(a)?.score??'missing','Criterion score distribution')}</article><article class="panel"><h2>What the results show</h2><div class="findings-grid"><section><h3>${disagreements.length} relevance disagreements</h3><p>A and B agree on relevance for ${agree}/${rows.length} pairs (${pct(agree,rows.length)}). Of the ${reviewedDisagreements.length} disagreements reviewed, the final decision is Relevant in ${resolvedRelevant} and Irrelevant in ${reviewedDisagreements.filter(c=>result(c,'final').relevance==='Irrelevant').length}.</p></section><section><h3>${reviewed} cases reviewed</h3><p>Review can be triggered even when relevance agrees, because criterion scores differ or an assessor requests a source-supported check. ${rows.length-reviewed} pairs retain agreement.</p></section><section><h3>${pending} classes await evidence</h3><p>The Relevant pairs retain their available criterion scores. Responsiveness requires a reference period and dated supporting sources. Missing evidence leaves the combined class pending.</p></section></div></article>${sankey(rows)}<article class="panel"><h2>A/B relevance agreement</h2><p>${agree}/${rows.length} pairs · ${pct(agree,rows.length)}</p><div class="table-scroll"><table class="small-table"><thead><tr><th>A / B</th><th>Relevant</th><th>Irrelevant</th></tr></thead><tbody>${['Relevant','Irrelevant'].map(a=>`<tr><th>${a}</th>${['Relevant','Irrelevant'].map(b=>`<td>${rows.filter(c=>result(c,'a').relevance===a&&result(c,'b').relevance===b).length}</td>`).join('')}</tr>`).join('')}</tbody></table></div></article>${criterionAgreement(rows)}<article class="panel"><details><summary>Why cases were sent to review</summary><p class="notes">A pair can trigger more than one reason, so these counts overlap.</p><div class="table-scroll"><table class="small-table"><thead><tr><th>Reason</th><th>Pairs</th></tr></thead><tbody>${[...reasons].sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<tr><td>${esc(triggerText(t))}</td><td>${n}</td></tr>`).join('')}</tbody></table></div></details></article>${coverage(rows)}`;
   }
 
   function methodology() {
-    const rub = D.protocol.rubric;
-    return `<article class="panel"><h2>Relevance first, then four equally weighted criteria</h2><p>Compare the project’s operative design with one selected outcome from its country’s latest CPF. Evidence is organised once from the source text. A and B then decide independently.</p><div class="method-diagram"><div class="method-input">Project description + selected latest CPF outcome, description and ToC</div><div class="arrow">↓</div><div class="method-input">Extract source-linked development problem, operative activities, outcomes and indicators</div><div class="arrow">↓</div><div class="review-lanes">${['A','B'].map(x=>`<section><strong>Independent model ${x}</strong><p>1. Relevance screen</p><div class="branches"><div><b>Irrelevant</b><p>Save reason + quotations. No rubric call.</p></div><div><b>Relevant</b><p>Separate rubric call: score four criteria, 1–4 each.</p></div><div><b>Insufficient evidence</b><p>Relevance stays pending. No rubric call.</p></div></div></section>`).join('')}</div><div class="arrow">↓</div><div class="method-input">Program compares relevance, criterion scores, evidence sufficiency and source-supported review requests</div><div class="branches"><section><strong>Review needed → Model C</strong><p>Read original sources and anonymised A/B assessments; check claims and citations; resolve each issue. C also screens relevance before scoring.</p></section><section><strong>No review → retain agreement</strong><p>Preserve both explanations and both quotation sets. No extra consolidator call.</p></section></div><div class="arrow">↓</div><div class="method-input">Save relevance, each criterion, explanations, exact quotations and overall status. Compute the equal-weight mean only when all four criteria are assessable.</div></div></article><article class="panel"><h2>What triggers review?</h2><ul><li>A and B disagree on Relevant versus Irrelevant, or on relevance evidence sufficiency.</li><li>Both select Relevant, but any criterion score differs by at least one point.</li><li>One marks a criterion assessable and the other marks it unassessable.</li><li>Either model requests review of a specific issue with source references.</li></ul><p>No random audit is used. Matching wording or identical quotations are not required for agreement.</p></article><article class="panel"><h2>The four criteria · 25% each</h2><div class="scale-grid">${rub.criteria.map(x=>`<section><h3>${esc(x.name)}</h3><p>${esc(x.focus)}</p><details><summary>Score definitions 1–4</summary>${Object.entries(x.anchors).map(([n,t])=>`<p><strong>${n} · ${labels[n]}</strong><br>${esc(t)}</p>`).join('')}</details></section>`).join('')}</div><p><strong>1 Negligible · 2 Modest · 3 Substantial · 4 High</strong></p><p>All four assessable: calculate their unrounded mean. Below 1.5 = Negligible; 1.5 to below 2.5 = Modest; 2.5 to below 3.5 = Substantial; 3.5–4 = High. Exact midpoint ties go to the higher class.</p><p>If any criterion is unassessable, the mean and overall class stay empty and the status is pending evidence. Weights are never redistributed. Irrelevant receives no numerical score.</p></article><article class="panel"><h2>Roles, sources and settings</h2><p>A and B act as development economists and project-evaluation specialists. They explain the development problem, operative design and causal connection, supporting judgments with exact quotations. C acts as an independent evaluation adjudicator, checks accepted and rejected claims, and does not average model classes.</p><p>Original source text is supplied alongside extracted evidence. Outcomes and indicators are stored separately. Indicators can corroborate a measurable intended result; their absence alone does not lower a score.</p><p>A and B calls overlap with a global limit of ${D.protocol.concurrency} active model calls. A uses high reasoning effort; B uses high thinking. C uses its configured default settings. Maximum output budgets: A 16,000; B 32,768; C 32,768 tokens. Incomplete outputs can use a larger recorded budget, up to 65,536 where supported.</p><p>Every API response is checkpointed locally before validation. Exact source quotations, source identity, relevance gates and scoring rules are validated. The current delivery mode defers Databricks upload.</p><p class="notes">This is a latest-CPF design comparison with an adapted equal-weight rubric. It does not establish relevance at project closing without the necessary historical sources.</p></article>`;
+    const rubric = D.protocol.rubric;
+    return `<article class="panel"><h2>What is compared?</h2><p>Each assessment links one project's stated objective and operative activities to one selected outcome in its country's latest CPF. Projects can contribute to several outcomes, and each pair is evaluated separately.</p><div class="information-grid"><section><h3>Project text</h3><p>The supplied project description, intended development change, financed components, activities and beneficiaries.</p></section><section><h3>CPF outcome</h3><p>The outcome's name, description and Theory of Change: the pathway through which the country framework expects the intended change to happen.</p></section><section><h3>Contextual evidence</h3><p>Dated records of changes, stability, restructuring or continued appropriateness, where supplied. These establish whether responsiveness can be assessed over a defined period.</p></section></div></article><article class="panel"><h2>Relevance first, then four equally weighted criteria</h2><div class="method-diagram"><div class="method-input">Project description + selected CPF outcome and pathway + available contextual sources</div><div class="arrow">↓</div><div class="method-input">Organise source-linked evidence; extract intended outcomes and indicators separately</div><div class="arrow">↓</div><div class="review-lanes">${['A','B'].map(x=>`<section><strong>Independent model ${x}</strong><p>1. Relevance screen</p><div class="branches"><div><b>Irrelevant</b><p>Save reasons and quotations. Stop the rubric for this assessor.</p></div><div><b>Relevant</b><p>Separate rubric call: assess four criteria, 1–4 each.</p></div><div><b>Insufficient evidence</b><p>Relevance stays pending with the specific missing evidence recorded.</p></div></div></section>`).join('')}</div><div class="arrow">↓</div><div class="method-input">Compare relevance, criterion scores, evidence sufficiency and source-supported review requests</div><div class="branches"><section><strong>Review needed → Model C</strong><p>Use original sources and anonymised X/Y assessments. Screen relevance, then assess criteria if Relevant. Explain which claims are accepted or rejected with quotations.</p></section><section><strong>No review → retain agreement</strong><p>Keep the agreed decisions and criterion scores. Preserve both complete explanations and both sets of quotations.</p></section></div><div class="arrow">↓</div><div class="method-input">Save relevance and each criterion; compute the equal-weight class only when all four criteria have adequate evidence</div></div></article>${scoreGuide()}<article class="panel"><h2>When is the judge called?</h2><ul><li>A and B disagree on relevance, or on whether relevance has enough evidence.</li><li>Both select Relevant, but any criterion score differs by at least one point.</li><li>One assessor marks a criterion assessable and the other marks it unassessable.</li><li>Either assessor requests review of a specific issue supported by source quotations.</li></ul><p>No random audit is used. Explanations and quotations can differ while the assessors agree on relevance, scores and evidence sufficiency. When called, C makes the final source-based assessment rather than averaging A and B.</p></article><article class="panel"><h2>What does each criterion assess?</h2><div class="scale-grid">${rubric.criteria.map(x=>`<section><h3>${esc(x.name)} · 25%</h3><p>${esc(x.focus)}</p><details><summary>Score definitions 1–4</summary>${Object.entries(x.anchors).map(([n,t])=>`<p><strong>${n} · ${labels[n]}</strong><br>${esc(t)}</p>`).join('')}</details></section>`).join('')}</div></article><article class="panel"><h2>How evidence supports a decision</h2><div class="information-grid"><section><h3>Operative design</h3><p>Credit documented objectives and activities. Separate financed design from background, other projects and proposed future phases.</p></section><section><h3>Outcomes and indicators</h3><p>Outcomes describe intended changes. Indicators describe how progress is measured. An indicator can corroborate a measurable result; its absence alone does not lower a score.</p></section><section><h3>Source quotations</h3><p>Each explanation links to passages from the supplied text. In a case, select “Show quotation in source text” to see the passage in context. Source coverage identifies full documents and extracts.</p></section></div></article><article class="panel"><h2>Assessment roles and settings</h2><p>A and B act as development economists and project-evaluation specialists. They receive the same sources and organised evidence and assess independently. C acts as an independent evaluation adjudicator and reviews anonymised assessments.</p><details><summary>Model settings used for this evaluation</summary><div class="table-scroll"><table class="small-table"><thead><tr><th>Role</th><th>Reasoning / thinking</th><th>Configured output limit</th></tr></thead><tbody>${[['assessor_a','Model A'],['assessor_b','Model B'],['judge','Model C']].map(([key,name])=>{const m=D.protocol.models[key];return `<tr><th>${name}</th><td>${esc(m.settings.reasoning_effort||m.settings.thinking_level||'Configured default')}</td><td>${m.max_output_tokens.toLocaleString()} tokens</td></tr>`;}).join('')}</tbody></table></div><p class="notes">Up to ${D.protocol.concurrency} model calls can run concurrently. Validated evidence extractions can be reused. Responses are checkpointed and validated before the next stage.</p></details></article>`;
   }
 
   function table(rows) {
@@ -208,10 +283,22 @@
     return `<article class="panel"><h2>Estimated average cost</h2><p>The evaluation processed ${D.summary.projects} projects and ${D.summary.pairs} project–outcome pairs. Recorded calls with usable token counts cost an estimated <strong>${fmt(total)}</strong>, averaging <strong>${fmt(total/D.summary.projects)} per project</strong>.</p><div class="table-scroll"><table class="small-table"><thead><tr><th>Role</th><th>Model</th><th>Recorded calls</th><th>Calls with usage</th><th>Estimated total</th><th>Per portfolio project</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.role.replaceAll('_',' '))}</td><td>${esc(D.models.find(m=>m.id===r.model_id)?.name||'Evidence extractor')}</td><td>${r.calls}</td><td>${r.priced_calls}</td><td>${fmt(r.estimated_usd)}</td><td>${fmt(r.estimated_usd/D.summary.projects)}</td></tr>`).join('')}</tbody></table></div><p class="notes">Estimates use the saved catalogue rates, not invoices. Includes recorded correction attempts and evidence extraction. ${D.costs.unpriced_calls} calls lack usable pricing/usage and are excluded from the estimate. Per-project figures divide by all ${D.summary.projects} portfolio projects; judge calls occur only for triggered pairs. Cached extractions reused from outside this run are not charged again in this run’s recorded-call estimate.</p></article>`;
   }
 
-  function sourcePanel(id) {
+  function sourcePanel(id, caseId) {
     const s = D.sources[id],
-      e = s.evidence;
-    return `<details class="source-card"><summary>${esc(s.kind==='project'?'Project source':'CPF outcome source')} · ${esc(s.source_filename)}</summary><p class="notes">${esc(s.coverage)}</p><pre class="source-text">${esc(s.text)}</pre><details><summary>Organised evidence, outcomes and indicators</summary><pre class="raw-json">${esc(JSON.stringify(e,null,2))}</pre></details></details>`;
+      e = s.evidence,
+      covers = {
+        full_document: 'Full document',
+        project_description_extract: 'Project description extract',
+        selected_outcome_extract: 'Selected CPF outcome extract',
+        context_extract: 'Context extract'
+      };
+    const fields = [
+      ['development_problem', 'Development problem'],
+      ['operative_activities', 'Operative activities'],
+      ['country_context', 'Country context'],
+      ['documented_changes', 'Documented changes']
+    ];
+    return `<details class="source-card" data-source-doc="${esc(id)}" data-source-case="${caseId}"><summary>${esc(s.kind==='project'?'Supplied project text':'Supplied CPF outcome text')} · ${esc(s.source_filename)}</summary><p class="notes">Source coverage: ${esc(covers[s.coverage]||s.coverage)}</p><pre class="source-text">${esc(s.text)}</pre><details class="organised-evidence"><summary>Organised evidence, outcomes and indicators</summary>${fields.map(([key,title])=>e[key]?.length?`<h4>${title}</h4>${e[key].map(item=>`<p>${esc(item.text)}</p><details><summary>Source support</summary>${item.citations.map(quote).join('')}</details>`).join('')}`:'').join('')}<h4>Extracted outcomes (${e.outcomes.length})</h4>${e.outcomes.map(o=>`<p><strong>${esc(o.name)}</strong><br>${esc(o.description)}</p><details><summary>Outcome quotations</summary>${o.citations.map(quote).join('')}</details>`).join('')}<h4>Extracted indicators (${e.indicators.length})</h4>${e.indicators.length?`<div class="table-scroll"><table class="small-table"><thead><tr><th>Indicator</th><th>Component</th><th>Baseline</th><th>Target</th><th>Unit / date</th></tr></thead><tbody>${e.indicators.map(i=>`<tr><th>${esc(i.name)}</th><td>${esc(i.component||'Not stated')}</td><td>${esc(i.baseline||'Not stated')}</td><td>${esc(i.target||'Not stated')}</td><td>${esc([i.unit,i.target_date].filter(Boolean).join(' · ')||'Not stated')}</td></tr>`).join('')}</tbody></table></div><details><summary>Indicator quotations</summary>${e.indicators.flatMap(i=>i.citations).map(quote).join('')}</details>`:'<p class="notes">No indicators were extracted from the supplied text.</p>'}${e.limitations.length?`<h4>Source limitations</h4><ul>${e.limitations.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<details><summary>View evidence JSON</summary><pre class="raw-json">${esc(JSON.stringify(e,null,2))}</pre></details></details></details>`;
   }
 
   function openCase(id) {
@@ -222,7 +309,7 @@
     $('#case-eyebrow').textContent = c.country;
     const siblings = D.cases.filter(x => x.project_id === c.project_id && x.iso3 === c.iso3);
     $('#case-controls').innerHTML = `<label>CPF outcome <select id="case-outcome">${siblings.map(x=>`<option value="${x.case_id}" ${x.case_id===id?'selected':''}>${esc(x.outcome_name)}</option>`).join('')}</select></label><button class="button" id="download-case">Download case JSON</button>`;
-    $('#case-content').innerHTML = `<div class="case-body"><h3>${esc(c.outcome_name)}</h3><p>${esc(c.outcome_description)}</p><details><summary>Why review was ${answer(c,'judge')?'called':'not called'}</summary><ul>${c.review_triggers.map(t=>`<li>${esc(triggerText(t))}</li>`).join('')||'<li>Agreement retained; no review trigger.</li>'}</ul></details>${sourcePanel(c.project_document_id)}${sourcePanel(c.cpf_document_id)}<div class="compare-cards">${D.models.map(m=>assessment(c,m.key)).join('')}</div></div>`;
+    $('#case-content').innerHTML = `<div class="case-body"><h3>${esc(c.outcome_name)}</h3><p>${esc(c.outcome_description)}</p><details><summary>Why review was ${answer(c,'judge')?'called':'not called'}</summary><ul>${c.review_triggers.map(t=>`<li>${esc(triggerText(t))}</li>`).join('')||'<li>Agreement retained; no review trigger.</li>'}</ul></details>${comparisonMatrix(c)}${sourcePanel(c.project_document_id,c.case_id)}${sourcePanel(c.cpf_document_id,c.case_id)}<div class="compare-cards">${D.models.map(m=>assessment(c,m.key)).join('')}</div></div>`;
     $('#case-outcome').onchange = e => openCase(e.target.value);
     $('#download-case').onclick = () => download(c.project_id + '_' + c.outcome_key + '.json', JSON.stringify({
       case: c,
@@ -274,6 +361,10 @@
     if (d.schema !== 'real-alignment-relevance-criteria-v2' || !Array.isArray(d.cases) || !d.sources) throw Error('Choose a relevance-first criterion dashboard export.');
     if (new Set(d.cases.map(c => c.case_id)).size !== d.cases.length) throw Error('Duplicate cases.');
     for (const c of d.cases) {
+      if (!/^[a-f0-9]{64}$/.test(c.case_id)) throw Error('Invalid case identifier.');
+      const project = d.sources[c.project_document_id],
+        cpf = d.sources[c.cpf_document_id];
+      if (!project || !cpf || project.iso3 !== c.iso3 || cpf.iso3 !== c.iso3 || project.project_id !== c.project_id) throw Error('Source identity mismatch.');
       for (const k of ['a', 'b', 'final'])
         if (!c.results[k]) throw Error('Missing result');
       for (const a of Object.values(c.results)) {
@@ -294,7 +385,7 @@
     });
     $('.filters').hidden = hide;
     $('.model-strip').hidden = hide;
-    $('#active-summary').textContent = hide ? '' : `${rows.length} project–outcome pairs · ${new Set(rows.map(c=>c.project_id)).size} projects · ${new Set(rows.map(c=>c.iso3)).size} countries`;
+    $('#active-summary').textContent = hide ? '' : `${rows.length} project–outcome pairs · ${new Set(rows.map(c=>c.iso3+'|'+c.project_id)).size} projects · ${new Set(rows.map(c=>c.iso3)).size} countries`;
     $('#overview-intro').innerHTML = '';
     const titles = {
       overview: ['Project–CPF alignment', 'Assess whether projects support selected country outcomes, then examine the strength of the documented contribution.'],
@@ -326,6 +417,10 @@
 
   function bind() {
     document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openCase(b.dataset.open));
+    $('#matched-criteria')?.addEventListener('change', e => {
+      S.matchedCriteria = e.target.checked;
+      render();
+    });
     $('#criterion')?.addEventListener('change', e => {
       S.criterion = e.target.value;
       render();
@@ -419,6 +514,22 @@
       $('#notice').textContent = 'Reload failed: ' + err.message;
     }
   };
+  document.addEventListener('click', e => {
+    const go = e.target.closest('[data-go]');
+    if (go) {
+      S.page = go.dataset.go;
+      render();
+      window.scrollTo({
+        top: 0
+      });
+      return;
+    }
+    const button = e.target.closest('[data-source-quote]');
+    if (!button) return;
+    const owner = button.closest('[data-assessment-case], [data-source-case]');
+    if (!owner) return;
+    highlightSource(owner.dataset.assessmentCase || owner.dataset.sourceCase, button.dataset.sourceQuote, Number(button.dataset.sourceStart), Number(button.dataset.sourceLength));
+  });
   validate(D);
   populate();
   render();

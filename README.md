@@ -9,6 +9,13 @@ The method screens relevance first. Relevant pairs receive four equally
 weighted criterion scores from 1 to 4. A conditional judge reviews differences.
 Missing evidence leaves the overall class pending; Irrelevant has no score.
 
+The overview explains result statuses, separates relevance from criterion scores,
+and reports agreement on matched cases. The methodology includes the workflow,
+equal-weight formula, class thresholds, review triggers and evidence rules.
+Each case has a side-by-side decision matrix and expandable explanations.
+Quotation links highlight the exact passage in the supplied source text;
+extracted evidence, outcomes and indicators are also available in readable form.
+
 ## Folder layout
 
 - `src/`: website HTML, CSS and JavaScript.

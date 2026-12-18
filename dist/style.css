@@ -3681,3 +3681,170 @@ dialog::backdrop {
 .metrics>* {
   min-width: 0
 }
+
+
+/* Reading guides, score explanations and source-backed comparisons. */
+.information-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 20px 0;
+}
+
+.information-grid>section {
+  border-top: 3px solid #dbe9ef;
+  padding-top: 16px;
+  min-width: 0;
+}
+
+.information-grid p {
+  font-size: 15px;
+}
+
+.score-tables {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.score-formula {
+  background: #edf5f7;
+  border-left: 4px solid #087f8c;
+  border-radius: 8px;
+  padding: 22px;
+  margin: 20px 0;
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.comparison-summary {
+  background: white;
+  border: 1px solid #dce6eb;
+  border-radius: 12px;
+  padding: 22px;
+  margin: 22px 0;
+  min-width: 0;
+}
+
+.decision-matrix {
+  min-width: 970px;
+}
+
+.decision-matrix th,
+.decision-matrix td {
+  font-size: 13px;
+  vertical-align: top;
+}
+
+.decision-matrix .badge {
+  font-size: 12px;
+  white-space: normal;
+}
+
+.missing-label {
+  color: #936220;
+  font-size: 13px;
+}
+
+.chart-options {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+
+.matched-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  max-width: 100%;
+}
+
+.matched-option input {
+  accent-color: #087f8c;
+  width: 16px;
+  height: 16px;
+}
+
+.criterion-detail>summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 0;
+  color: #193c50;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.criterion-detail>summary::before {
+  content: '\25B8';
+  color: #087f8c;
+}
+
+.criterion-detail[open]>summary::before {
+  content: '\25BE';
+}
+
+.source-quotation blockquote {
+  border-left: 3px solid var(--color, #087f8c);
+  padding: 13px 15px;
+  background: #f4f8fa;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+
+.source-quotation .text-button {
+  white-space: normal;
+  text-align: left;
+}
+
+.source-text mark {
+  background: #ffe589;
+  color: #193c50;
+}
+
+.organised-evidence {
+  padding-top: 15px;
+  border-top: 1px solid #dce6eb;
+}
+
+.organised-evidence>summary {
+  font-size: 16px;
+}
+
+.organised-evidence .small-table {
+  min-width: 720px;
+}
+
+.case-body>h3 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.worked-case .comparison-summary {
+  margin: 18px 0;
+}
+
+@media(max-width: 900px) {
+
+  .information-grid,
+  .score-tables {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .comparison-summary {
+    padding: 16px;
+  }
+
+  .score-formula {
+    padding: 15px;
+  }
+}

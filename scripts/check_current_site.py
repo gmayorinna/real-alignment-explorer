@@ -44,6 +44,29 @@ def main():
                 in page.locator("#overview").inner_text()
             )
             assert "Overall classes pending" in page.locator("#overview").inner_text()
+            assert page.locator(".reading-guide").count() == 1
+            assert (
+                "Agreement on criterion scores"
+                in page.locator("#overview").inner_text()
+            )
+            page.locator("#matched-criteria").check()
+            matched = sum(
+                all(
+                    c["results"][k]["result"]["relevance"] == "Relevant"
+                    for k in ("a", "b")
+                )
+                for c in data["cases"]
+            )
+            assert (
+                str(matched) + " matched assessable pairs"
+                in page.locator("#overview").inner_text()
+            )
+            page.locator("#criterion").select_option("responsiveness")
+            assert (
+                "No matched assessable scores" in page.locator("#overview").inner_text()
+            )
+            page.locator("#matched-criteria").uncheck()
+            page.locator("#criterion").select_option("strategy_alignment")
             assert page.locator("[data-route]").count() > 0
             page.locator("[data-route]").first.focus()
             page.locator("[data-route]").first.press("Enter")
@@ -69,6 +92,18 @@ def main():
             page.locator(".case-table [data-open]").first.click()
             assert page.locator("#case-outcome option").count() == project_pairs
             assert page.locator(".criterion-detail").count() > 0
+            assert page.locator("#case-content .decision-matrix tbody tr").count() == 4
+            button = page.locator("#case-content .model-card [data-source-quote]").first
+            source_id = button.get_attribute("data-source-quote")
+            start = int(button.get_attribute("data-source-start"))
+            length = int(button.get_attribute("data-source-length"))
+            expected_quote = data["sources"][source_id]["text"][start : start + length]
+            button.click()
+            assert page.locator("#active-quote").inner_text() == expected_quote
+            assert page.locator("#active-quote").evaluate(
+                '(el)=>el.closest("details.source-card").open'
+            )
+
             with page.expect_download() as event:
                 page.locator("#download-case").click()
             event.value.save_as(out / "case.json")
@@ -103,11 +138,17 @@ def main():
             text = page.locator("#methodology").inner_text()
             assert "Separate rubric call" in text and "No random audit" in text
             assert "Exact midpoint" in text and "pending evidence" in text
+            assert page.locator("#score-thresholds tbody tr").count() == 4
+            assert "Alignment score = 0.25S + 0.25C + 0.25R + 0.25O" in text
+
             page.screenshot(path=str(out / "methodology.png"), full_page=True)
             page.locator('[data-page="examples"]').click()
             assert page.locator(".worked-case").count() >= 5
             page.locator(".worked-case summary").first.click()
             assert page.locator(".worked-body .model-card").count() >= 3
+            assert page.locator(".worked-body .decision-matrix").count() >= 1
+            assert page.locator(".example-purpose").count() > 0
+
             page.locator('[data-page="cost"]').click()
             assert (
                 str(data["summary"]["projects"]) + " projects"
