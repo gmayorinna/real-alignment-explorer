@@ -1,70 +1,43 @@
-Alignment score — four-class project–CPF assessment
+Alignment score — relevance first and four equally weighted criteria
 
-Completed evaluation: 24 projects, 10 countries, 105 project–outcome pairs.
-Classes: Negligible (1), Modest (2), Substantial (3), High (4).
-Each assessable pair receives a class directly.
+105 verified project–CPF outcome pairs, 24 projects, 10 countries.
+Relevance: 86 Relevant; 19 Irrelevant. A/B relevance agreement: 69/105.
+Conditional judge C reviewed 73 cases; 32 retained agreement.
+86 overall classes remain pending because responsiveness is unassessable.
+Irrelevant receives no rubric score. Pending is not a zero or a low class.
 
-Assessor A: GPT-5.6 Luna. Assessor B: Gemini 3.8 Flash.
-Conditional judge C: Claude Haiku 5.5. C reviews 57 pairs; 48 retain agreement.
-Final class counts are exported from the verified run into data/snapshot.json.
+Independent A/B screens precede separate rubric calls for Relevant pairs.
+Strategy alignment, country context/ambition, responsiveness, and objective
+clarity each have 25% weight. Scores 1–4: Negligible, Modest, Substantial, High.
+Any missing criterion leaves the overall mean and class null.
+Review is triggered by relevance differences, criterion score differences,
+evidence sufficiency differences or source-supported requests. No random audit.
+Retained agreement preserves both models' reasons and quotation sets.
 
-Pages
-  Overview: purpose, project example, class distributions, findings, Sankey,
-            A/B agreement matrix and adjudication outcomes.
-  Methodology: source inputs, evidence, independent four-class assessments,
-               selective review, model roles/settings and worked examples.
-  Representative cases: all four classes and complete evidence-to-decision flows.
-  All results: project search, country/class filters, parallel explanations,
-               original source excerpts, exact quotations and JSON/CSV export.
-  Cost estimate: recorded usage for this evaluation and estimated average cost.
+Pages: overview, methodology, representative cases, all results, cost estimate.
+The overview includes binary relevance charts, individual criterion distributions,
+three-model relevance paths, and agreement. Case details include original source
+text, extracted evidence/outcomes/indicators, each criterion's explanation,
+nearest alternatives, exact quotations, and adjudicator resolutions.
+Model A's provider identifier is retained in downloadable data; the presentation
+uses its role label. Model B is Gemini 3.8 Flash; C is Claude Haiku 5.5.
 
-The corrected evaluation reuses the original 210 A/B answers and replaces only
-the 57 conditional judgments with Haiku. The previous Terra judgments remain
-in their archived run; they are never relabelled as Haiku results.
-
-The snapshot contains only this four-class evaluation. C has a result only
-where review was triggered. Chart legends show the number of available pairs.
-The matched-case option and Sankey use cases present for every selected model.
-The final workflow decision retains agreement or follows C; it is derived from
-the model assessments. Retained agreement preserves both explanations/citation sets.
-
-Files
-  src/                      HTML, CSS and browser JavaScript
-  data/snapshot.json        Public four-class results and source excerpts
-  data/model_rates.json     User-supplied mAI Factory catalogue rates
-  scripts/paths.py           Portable input, staging and output locations
-  scripts/build_four_class_snapshot.py   Build a snapshot from a completed run
-  scripts/review_snapshot.py             Check identities, classes and quotations
-  scripts/test_four_class_snapshot.py    Public-data regression checks
-  scripts/check_site.py                  Browser interaction checks (Playwright/Edge)
-  build.mjs                 Dependency-free static build
-  dist/                     Published static website and refreshable data.json
-
-Build and review
+Refresh (requires the review package on PYTHONPATH):
+  python scripts/build_current_snapshot.py
+  python scripts/review_current_snapshot.py
   node --check src/app.js
-  python scripts/review_snapshot.py
-  python scripts/test_four_class_snapshot.py
   node build.mjs
   python -m http.server 8768 --bind 127.0.0.1 --directory dist
-  python scripts/check_site.py
+  python scripts/check_current_site.py
 
-Refresh the source data
-  python scripts/build_four_class_snapshot.py
-  The exporter reads the completed run identified by the four-class active-run
-  pointer. FOUR_CLASS_RUN_DIR can select a different completed run.
-  It stages data/snapshot.json under ALIGNMENT_DASHBOARD_REVIEW_OUTPUT, defaulting
-  to the user's local REALOutcomes/four-class-site-update folder. Copy that staged
-  file to this checkout's data/snapshot.json, review and build before publishing.
+All filesystem defaults live in scripts/paths.py. CPF_REVIEW_SITE_RUN selects
+the source run. The exporter requires complete verified results and rejects
+mismatched project/country references, unsupported quotations, invalid scores,
+and numerical overall classes with missing criteria. Source responses, internal
+paths, credentials and connection settings are not included in the website.
+GitHub Pages publication uses the existing manual workflow. Older four-class
+export/review scripts remain historical tools and must not be used for this
+relevance-first schema.
 
-Publication
-  The GitHub repository and GitHub Pages site are public. Only dist/ is deployed.
-  Source excerpts and model judgments are public; API responses, credentials,
-  access tokens, local machine paths and internal connection details are excluded.
-  GitHub Actions publication is manual through the existing Pages workflow.
-
-Costs
-  Estimates use the supplied catalogue rates and recorded API usage, including
-  retries and connectivity preflights. Gemini thinking tokens are included;
-  OpenAI reasoning tokens are already included in output usage. Unlisted cache
-  write rates use ordinary input rates. Judge averages cover reviewed projects.
-  Reload results fetches the published data.json and makes no model API calls.
+Cost estimates use saved catalogue prices and recorded calls, not invoices.
+The site does not call model APIs. Reload fetches the published data snapshot.
