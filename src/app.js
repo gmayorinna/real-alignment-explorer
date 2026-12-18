@@ -29,8 +29,11 @@
     criterion: 'strategy_alignment',
     matchedCriteria: false,
     caseId: null,
-    sankeyModels: ['a', 'b', 'final']
+    sankeyModels: ['a', 'b', 'final'],
+    classMetric: 'strategy_alignment',
+    classMatched: false
   };
+  const routesByMetric = {};
   const answer = (c, k) => c.results[k],
     result = (c, k) => answer(c, k)?.result,
     model = k => D.models.find(m => m.key === k),
@@ -141,46 +144,58 @@
     return svg + '</svg><div class="chart-legend">' + ms.map(m => `<span style="--color:${m.color}"><i class="swatch"></i>${esc(m.name)} &middot; ${rows.filter(c=>answer(c,m.key)).length} pairs</span>`).join('') + '</div>' + `<details><summary>Exact counts</summary><div class="table-scroll"><table class="small-table"><thead><tr><th>Assessment</th>${categories.map(c=>`<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${ms.map((m,i)=>`<tr><td>${esc(m.name)}</td>${counts[i].map(n=>`<td>${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
   }
 
-  function sankey(rows) {
+  function sankey(rows, metric = 'relevance') {
     const keys = S.sankeyModels,
-      included = rows.filter(c => keys.every(k => answer(c, k))),
-      cats = ['Relevant', 'Irrelevant', 'Unassessable'];
-    if (!included.length) return '<article class="panel"><h2>Assessment paths</h2><p>No matched cases for these models.</p></article>';
+      isRelevance = metric === 'relevance';
+    const state = (c, k) => isRelevance ? relevant(answer(c, k)) : relevant(answer(c, k)) !== 'Relevant' ? relevant(answer(c, k)) : criterion(answer(c, k), metric)?.score ?? 'Unassessable';
+    const label = value => typeof value === 'number' ? value + ' · ' + labels[value] : value;
+    const included = rows.filter(c => keys.every(k => answer(c, k) && (isRelevance || !S.classMatched || Number.isInteger(state(c, k)))));
+    const categories = isRelevance ? ['Relevant', 'Irrelevant', 'Unassessable'] : [1, 2, 3, 4, 'Irrelevant', 'Unassessable'];
     const groups = new Map();
     for (const c of included) {
-      const states = keys.map(k => relevant(answer(c, k))),
+      const states = keys.map(k => state(c, k)),
         key = states.join('|');
       if (!groups.has(key)) groups.set(key, {
         states,
         count: 0,
         ids: []
       });
-      groups.get(key).count++;
-      groups.get(key).ids.push(c.case_id);
+      const g = groups.get(key);
+      g.count++;
+      g.ids.push(c.case_id);
     }
+    routesByMetric[metric] = [...groups.values()];
+    const title = isRelevance ? 'How relevance decisions compare' : 'Four-class results for Relevant pairs';
+    const controls = keys.map((k, i) => `<select aria-label="${isRelevance?'Relevance':'Class'} assessment ${i+1}" ${isRelevance?'data-sankey':'data-class-sankey'}="${i}">${D.models.map(m=>`<option value="${m.key}" ${m.key===k?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`).join('');
+    const metricControl = isRelevance ? '' : `<label class="class-metric-label">Criterion <select id="class-sankey-metric">${Object.entries(criteria).map(([k,name])=>`<option value="${k}" ${k===metric?'selected':''}>${esc(name)}</option>`).join('')}</select></label><div class="class-scale-legend">${[1,2,3,4].map(n=>`<span class="badge class-${n}">${n} · ${labels[n]}</span>`).join('')}</div>`;
+    const header = `<article class="panel ${isRelevance?'relevance-sankey':'class-sankey'}"><h2>${title}</h2>${metricControl}${isRelevance?'':`<label class="matched-option"><input type="checkbox" id="class-matched-only" ${S.classMatched?'checked':''}> Only assessable Relevant pairs shared by all selected models</label>`}<p class="notes">${included.length} matched pairs. ${isRelevance?'Every selected model must have an assessment.':'Classes 1-4 are scores for Relevant assessments. Irrelevant and Unassessable are separate unscored states. These are criterion results; the combined class still requires all four criteria.'} Select a path to inspect its cases.</p><div class="sankey-controls">${controls}</div>`;
+    if (!included.length) return header + '<p class="empty">No matched assessable class results for this selection. Select another criterion to see its four-class results.</p></article>';
     const W = 1100,
-      H = 400,
+      H = isRelevance ? 400 : 610,
       xs = [160, 520, 880],
       top = 75,
-      scale = 260 / included.length,
-      nodes = keys.map(k => {
-        let y = top;
-        const map = new Map();
-        for (const state of cats) {
-          const n = included.filter(c => relevant(answer(c, k)) === state).length;
-          if (n) {
-            map.set(state, {
-              y,
-              h: n * scale,
-              offset: 0,
-              n
-            });
-            y += n * scale + 24;
-          }
+      plotHeight = isRelevance ? 260 : 450,
+      gap = 24;
+    const maxNodes = Math.max(...keys.map(k => new Set(included.map(c => state(c, k))).size));
+    const scale = (plotHeight - gap * (maxNodes - 1)) / included.length;
+    const nodes = keys.map(k => {
+      let y = top;
+      const map = new Map();
+      for (const category of categories) {
+        const n = included.filter(c => state(c, k) === category).length;
+        if (n) {
+          map.set(category, {
+            y,
+            h: n * scale,
+            offset: 0,
+            n
+          });
+          y += n * scale + gap;
         }
-        return map;
-      });
-    let svg = `<svg class="sankey-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Relevance decisions across three selected assessments">`;
+      }
+      return map;
+    });
+    let svg = `<svg class="sankey-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)} across three selected assessments">`;
     keys.forEach((k, i) => {
       svg += `<text x="${xs[i]}" y="28" text-anchor="middle">${esc(model(k).name)}</text>`;
     });
@@ -196,15 +211,14 @@
           b = xs[i + 1],
           mid = (a + b) / 2,
           h = g.count * scale;
-        svg += `<path class="flow-band" data-route="${index}" tabindex="0" role="button" aria-label="${esc(g.states.join(' to '))}: ${g.count} pairs" d="M ${a} ${ys[i]} C ${mid} ${ys[i]},${mid} ${ys[i+1]},${b} ${ys[i+1]} L ${b} ${ys[i+1]+h} C ${mid} ${ys[i+1]+h},${mid} ${ys[i]+h},${a} ${ys[i]+h} Z" fill="${model(keys[i]).color}" opacity=".25"><title>${esc(g.states.join(' → '))}: ${g.count} pairs</title></path>`;
+        svg += `<path class="flow-band" data-route="${index}" data-route-metric="${metric}" data-route-count="${g.count}" data-segment="${i}" tabindex="0" role="button" aria-label="${esc(g.states.map(label).join(' to '))}: ${g.count} pairs" d="M ${a} ${ys[i]} C ${mid} ${ys[i]},${mid} ${ys[i+1]},${b} ${ys[i+1]} L ${b} ${ys[i+1]+h} C ${mid} ${ys[i+1]+h},${mid} ${ys[i]+h},${a} ${ys[i]+h} Z" fill="${model(keys[i]).color}" opacity=".25"><title>${esc(g.states.map(label).join(' / '))}: ${g.count} pairs</title></path>`;
       }
     });
-    nodes.forEach((map, i) => map.forEach((n, state) => {
-      svg += `<rect x="${xs[i]}" y="${n.y}" width="16" height="${n.h}" fill="${model(keys[i]).color}"/><text x="${i===0?xs[i]-10:xs[i]+25}" y="${n.y+n.h/2+5}" text-anchor="${i===0?'end':'start'}">${esc(state)} · ${n.n}</text>`;
+    nodes.forEach((map, i) => map.forEach((n, s) => {
+      svg += `<rect x="${xs[i]}" y="${n.y}" width="16" height="${n.h}" fill="${model(keys[i]).color}"/><text x="${i===0?xs[i]-10:xs[i]+25}" y="${n.y+n.h/2+5}" text-anchor="${i===0?'end':'start'}">${esc(label(s))} · ${n.n}</text>`;
     }));
     svg += '</svg>';
-    window.currentRoutes = [...groups.values()];
-    return `<article class="panel"><h2>How the same cases move between assessments</h2><p class="notes">${included.length} matched pairs. Select a band to see its projects and outcomes. Judge C appears only where called.</p><div class="sankey-controls">${keys.map((k,i)=>`<select aria-label="Sankey assessment ${i+1}" data-sankey="${i}">${D.models.map(m=>`<option value="${m.key}" ${m.key===k?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`).join('')}</div><div class="sankey-scroll">${svg}</div><details><summary>Choose an assessment path</summary><div class="route-choices">${[...groups.values()].map((g,i)=>`<button class="button" data-route="${i}">${esc(g.states.join(' / '))} ? ${g.count}</button>`).join(" ")}</div></details><div id="route-detail"></div></article>`;
+    return header + (!isRelevance && !included.some(c => keys.some(k => Number.isInteger(state(c, k)))) ? '<p class="clear-note">No scored classes for this criterion: the diagram shows the recorded unscored states.</p>' : '') + `<div class="sankey-scroll">${svg}</div><details><summary>Choose an assessment path</summary><div class="route-choices">${[...groups.values()].map((g,i)=>`<button class="button" data-route="${i}" data-route-metric="${metric}">${esc(g.states.map(label).join(' / '))} · ${g.count}</button>`).join('')}</div></details><div id="${isRelevance?'route-detail':'class-route-detail'}"></div></article>`;
   }
 
   function example(c, category) {
@@ -262,7 +276,7 @@
     const reasons = new Map();
     for (const c of rows)
       for (const t of c.review_triggers) reasons.set(t, (reasons.get(t) || 0) + 1);
-    return `<div class="metrics">${metric('Project–outcome pairs',rows.length,new Set(rows.map(c=>c.iso3+'|'+c.project_id)).size+' projects in '+new Set(rows.map(c=>c.iso3)).size+' countries')}${metric('Relevant / Irrelevant',r+' / '+irr,'Final binary relevance decisions')}${metric('Conditional reviews',reviewed,pct(reviewed,rows.length)+' of these pairs')}${metric('Overall classes pending',pending,'A required criterion lacks evidence')}</div>${readingGuide()}<article class="panel"><h2>Relevance decisions by assessment</h2><p class="notes">A and B assessed every pair. Judge C assessed ${reviewed} triggered pairs. Counts for C therefore use that smaller sample. The workflow result uses retained agreement or adjudication.</p>${distribution(rows,selected(),categories,a=>a?relevant(a):null,'Binary relevance distribution')}</article><article class="panel"><h2>Scores within Relevant pairs</h2><div class="chart-options"><label>Criterion <select id="criterion">${Object.entries(criteria).map(([k,n])=>`<option value="${k}" ${k===S.criterion?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="matched-option"><input type="checkbox" id="matched-criteria" ${S.matchedCriteria?'checked':''}> Compare only pairs scored by every selected assessment</label></div><p class="notes">Individual criterion scores are shown here. Unassessable means required evidence is missing; Not scored: gate means the model did not select Relevant.${S.matchedCriteria?' This chart contains '+chartRows.length+' matched assessable pairs.':''}</p>${S.matchedCriteria&&!chartRows.length?'<p class="empty">No matched assessable scores for this criterion and model selection.</p>':distribution(chartRows,selected(),scoreCategories,a=>!a?null:relevant(a)!=='Relevant'?'gated':criterion(a)?.score??'missing','Criterion score distribution')}</article><article class="panel"><h2>What the results show</h2><div class="findings-grid"><section><h3>${disagreements.length} relevance disagreements</h3><p>A and B agree on relevance for ${agree}/${rows.length} pairs (${pct(agree,rows.length)}). Of the ${reviewedDisagreements.length} disagreements reviewed, the final decision is Relevant in ${resolvedRelevant} and Irrelevant in ${reviewedDisagreements.filter(c=>result(c,'final').relevance==='Irrelevant').length}.</p></section><section><h3>${reviewed} cases reviewed</h3><p>Review can be triggered even when relevance agrees, because criterion scores differ or an assessor requests a source-supported check. ${rows.length-reviewed} pairs retain agreement.</p></section><section><h3>${pending} classes await evidence</h3><p>The Relevant pairs retain their available criterion scores. Responsiveness requires a reference period and dated supporting sources. Missing evidence leaves the combined class pending.</p></section></div></article>${sankey(rows)}<article class="panel"><h2>A/B relevance agreement</h2><p>${agree}/${rows.length} pairs · ${pct(agree,rows.length)}</p><div class="table-scroll"><table class="small-table"><thead><tr><th>A / B</th><th>Relevant</th><th>Irrelevant</th></tr></thead><tbody>${['Relevant','Irrelevant'].map(a=>`<tr><th>${a}</th>${['Relevant','Irrelevant'].map(b=>`<td>${rows.filter(c=>result(c,'a').relevance===a&&result(c,'b').relevance===b).length}</td>`).join('')}</tr>`).join('')}</tbody></table></div></article>${criterionAgreement(rows)}<article class="panel"><details><summary>Why cases were sent to review</summary><p class="notes">A pair can trigger more than one reason, so these counts overlap.</p><div class="table-scroll"><table class="small-table"><thead><tr><th>Reason</th><th>Pairs</th></tr></thead><tbody>${[...reasons].sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<tr><td>${esc(triggerText(t))}</td><td>${n}</td></tr>`).join('')}</tbody></table></div></details></article>${coverage(rows)}`;
+    return `<div class="metrics">${metric('Project–outcome pairs',rows.length,new Set(rows.map(c=>c.iso3+'|'+c.project_id)).size+' projects in '+new Set(rows.map(c=>c.iso3)).size+' countries')}${metric('Relevant / Irrelevant',r+' / '+irr,'Final binary relevance decisions')}${metric('Conditional reviews',reviewed,pct(reviewed,rows.length)+' of these pairs')}${metric('Overall classes pending',pending,'A required criterion lacks evidence')}</div>${readingGuide()}<article class="panel"><h2>Relevance decisions by assessment</h2><p class="notes">A and B assessed every pair. Judge C assessed ${reviewed} triggered pairs. Counts for C therefore use that smaller sample. The workflow result uses retained agreement or adjudication.</p>${distribution(rows,selected(),categories,a=>a?relevant(a):null,'Binary relevance distribution')}</article><article class="panel"><h2>Scores within Relevant pairs</h2><div class="chart-options"><label>Criterion <select id="criterion">${Object.entries(criteria).map(([k,n])=>`<option value="${k}" ${k===S.criterion?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="matched-option"><input type="checkbox" id="matched-criteria" ${S.matchedCriteria?'checked':''}> Compare only pairs scored by every selected assessment</label></div><p class="notes">Individual criterion scores are shown here. Unassessable means required evidence is missing; Not scored: gate means the model did not select Relevant.${S.matchedCriteria?' This chart contains '+chartRows.length+' matched assessable pairs.':''}</p>${S.matchedCriteria&&!chartRows.length?'<p class="empty">No matched assessable scores for this criterion and model selection.</p>':distribution(chartRows,selected(),scoreCategories,a=>!a?null:relevant(a)!=='Relevant'?'gated':criterion(a)?.score??'missing','Criterion score distribution')}</article><article class="panel"><h2>What the results show</h2><div class="findings-grid"><section><h3>${disagreements.length} relevance disagreements</h3><p>A and B agree on relevance for ${agree}/${rows.length} pairs (${pct(agree,rows.length)}). Of the ${reviewedDisagreements.length} disagreements reviewed, the final decision is Relevant in ${resolvedRelevant} and Irrelevant in ${reviewedDisagreements.filter(c=>result(c,'final').relevance==='Irrelevant').length}.</p></section><section><h3>${reviewed} cases reviewed</h3><p>Review can be triggered even when relevance agrees, because criterion scores differ or an assessor requests a source-supported check. ${rows.length-reviewed} pairs retain agreement.</p></section><section><h3>${pending} classes await evidence</h3><p>The Relevant pairs retain their available criterion scores. Responsiveness requires a reference period and dated supporting sources. Missing evidence leaves the combined class pending.</p></section></div></article>${sankey(rows)}${sankey(rows,S.classMetric)}<article class="panel"><h2>A/B relevance agreement</h2><p>${agree}/${rows.length} pairs · ${pct(agree,rows.length)}</p><div class="table-scroll"><table class="small-table"><thead><tr><th>A / B</th><th>Relevant</th><th>Irrelevant</th></tr></thead><tbody>${['Relevant','Irrelevant'].map(a=>`<tr><th>${a}</th>${['Relevant','Irrelevant'].map(b=>`<td>${rows.filter(c=>result(c,'a').relevance===a&&result(c,'b').relevance===b).length}</td>`).join('')}</tr>`).join('')}</tbody></table></div></article>${criterionAgreement(rows)}<article class="panel"><details><summary>Why cases were sent to review</summary><p class="notes">A pair can trigger more than one reason, so these counts overlap.</p><div class="table-scroll"><table class="small-table"><thead><tr><th>Reason</th><th>Pairs</th></tr></thead><tbody>${[...reasons].sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<tr><td>${esc(triggerText(t))}</td><td>${n}</td></tr>`).join('')}</tbody></table></div></details></article>${coverage(rows)}`;
   }
 
   function methodology() {
@@ -429,15 +443,25 @@
       S.tablePage += Number(b.dataset.pageStep);
       render();
     });
-    $$('[data-sankey]').forEach(b => b.onchange = () => {
-      S.sankeyModels[Number(b.dataset.sankey)] = b.value;
+    $$('[data-sankey], [data-class-sankey]').forEach(b => b.onchange = () => {
+      S.sankeyModels[Number(b.dataset.sankey ?? b.dataset.classSankey)] = b.value;
+      render();
+    });
+    $('#class-matched-only')?.addEventListener('change', e => {
+      S.classMatched = e.target.checked;
+      render();
+    });
+    $('#class-sankey-metric')?.addEventListener('change', e => {
+      S.classMetric = e.target.value;
       render();
     });
     $$('[data-route]').forEach(b => {
       const activate = () => {
-        const g = window.currentRoutes[Number(b.dataset.route)];
-        $('#route-detail').innerHTML = `<p><strong>${g.count} pairs · ${esc(g.states.join(' → '))}</strong></p>` + g.ids.map(id => link(D.cases.find(c => c.case_id === id), D.cases.find(c => c.case_id === id).project_id + ' · ' + D.cases.find(c => c.case_id === id).outcome_name)).join('<br>');
-        $('#route-detail').querySelectorAll('[data-open]').forEach(x => x.onclick = () => openCase(x.dataset.open));
+        const metric = b.dataset.routeMetric || 'relevance';
+        const g = routesByMetric[metric][Number(b.dataset.route)];
+        const target = $('#' + (metric === 'relevance' ? 'route-detail' : 'class-route-detail'));
+        target.innerHTML = `<p><strong>${g.count} pairs · ${esc(g.states.join(' → '))}</strong></p>` + g.ids.map(id => link(D.cases.find(c => c.case_id === id), D.cases.find(c => c.case_id === id).project_id + ' · ' + D.cases.find(c => c.case_id === id).outcome_name)).join('<br>');
+        target.querySelectorAll('[data-open]').forEach(x => x.onclick = () => openCase(x.dataset.open));
       };
       b.onclick = activate;
       b.onkeydown = e => {

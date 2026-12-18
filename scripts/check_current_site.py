@@ -67,6 +67,24 @@ def main():
             )
             page.locator("#matched-criteria").uncheck()
             page.locator("#criterion").select_option("strategy_alignment")
+            assert page.locator(".class-sankey .class-scale-legend .badge").count() == 4
+            assert page.locator(".class-sankey .flow-band").count() > 0
+            class_path = page.locator(".class-sankey .flow-band").first
+            class_path.focus()
+            class_path.press("Enter")
+            assert page.locator("#class-route-detail [data-open]").count() > 0
+            page.locator("#class-sankey-metric").select_option("responsiveness")
+            assert (
+                "No scored classes for this criterion"
+                in page.locator(".class-sankey").inner_text()
+            )
+            page.locator("#class-matched-only").check()
+            assert (
+                "No matched assessable class results"
+                in page.locator(".class-sankey").inner_text()
+            )
+            page.locator("#class-matched-only").uncheck()
+            page.locator("#class-sankey-metric").select_option("strategy_alignment")
             assert page.locator("[data-route]").count() > 0
             page.locator("[data-route]").first.focus()
             page.locator("[data-route]").first.press("Enter")

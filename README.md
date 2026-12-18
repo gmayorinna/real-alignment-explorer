@@ -16,6 +16,12 @@ Each case has a side-by-side decision matrix and expandable explanations.
 Quotation links highlight the exact passage in the supplied source text;
 extracted evidence, outcomes and indicators are also available in readable form.
 
+The overview has separate Sankey diagrams for binary relevance and four-class
+criterion scores. The class view includes Irrelevant and Unassessable as unscored
+states, preserving disagreement cases; a checkbox restricts it to assessable
+Relevant pairs shared by the selected models. Changing the criterion does not
+impute missing responsiveness or change the original combined results.
+
 ## Folder layout
 
 - `src/`: website HTML, CSS and JavaScript.

@@ -3848,3 +3848,5 @@ dialog::backdrop {
     padding: 15px;
   }
 }
+
+.class-scale-legend{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}.class-metric-label{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:15px 0}.class-metric-label select{max-width:100%;padding:10px;border:1px solid #cbd9df;border-radius:6px}
