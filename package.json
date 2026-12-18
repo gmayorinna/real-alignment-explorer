@@ -1,11 +1,16 @@
 {
   "name": "real-alignment-explorer",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "Four-class project–CPF alignment results explorer",
+  "description": "Saved project-CPF relevance and criterion assessments",
   "scripts": {
     "build": "node build.mjs",
-    "check": "node --check src/app.js",
-    "serve": "python -m http.server 8768 --bind 127.0.0.1 --directory dist"
+    "check": "node --check src/app.js && node --check build.mjs && python scripts/review_current_snapshot.py && python -m unittest discover -s tests -v",
+    "serve": "python -m http.server 8768 --bind 127.0.0.1 --directory dist",
+    "data:refresh": "python scripts/build_current_snapshot.py",
+    "test:browser": "python scripts/check_current_site.py"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

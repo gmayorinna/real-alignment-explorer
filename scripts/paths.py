@@ -1,15 +1,25 @@
-"""Portable paths for the completed four-class website export."""
-import json,os
+"""Portable paths; importing this module never requires private run data."""
+
+import os
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[1]
-LOCAL=Path(os.environ.get('LOCALAPPDATA',Path.home()/'.local/share'))/'REALOutcomes'
-WORK=Path(os.environ.get('FOUR_CLASS_WORK_ROOT',LOCAL/'alignment-four-class/v1'))
-OUTPUT=Path(os.environ.get('ALIGNMENT_DASHBOARD_REVIEW_OUTPUT',LOCAL/'four-class-site-update'))
-SNAPSHOT=ROOT/'data/snapshot.json'
-RATES=ROOT/'data/model_rates.json'
-CURRENT_RUN=Path(os.environ.get('CPF_REVIEW_SITE_RUN',LOCAL/'cpf-alignment-review/runs/2ed867488037c53d'))
+ROOT = Path(__file__).resolve().parents[1]
+LOCAL = (
+    Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share")) / "REALOutcomes"
+)
+OUTPUT = Path(
+    os.environ.get("ALIGNMENT_DASHBOARD_REVIEW_OUTPUT", LOCAL / "alignment-site-checks")
+)
+SNAPSHOT = ROOT / "data/snapshot.json"
+RATES = ROOT / "data/model_rates.json"
 
-def source_run():
-    if os.environ.get('FOUR_CLASS_RUN_DIR'):return Path(os.environ['FOUR_CLASS_RUN_DIR'])
-    return Path(json.loads((WORK/'active_run.json').read_text(encoding='utf-8-sig'))['folder'])
+
+def current_run():
+    """Require an explicit source run to prevent publishing stale evaluations."""
+    configured = os.environ.get("CPF_REVIEW_SITE_RUN")
+    if not configured:
+        raise ValueError("Set CPF_REVIEW_SITE_RUN to the completed evaluation folder")
+    folder = Path(configured).expanduser().resolve()
+    if not (folder / "definition.json").is_file():
+        raise ValueError("CPF_REVIEW_SITE_RUN does not contain a run definition")
+    return folder

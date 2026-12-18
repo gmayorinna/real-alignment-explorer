@@ -1,0 +1,2 @@
+# Optional browser checks; the build and saved-data validator need no pip packages.
+playwright>=1.50,<2

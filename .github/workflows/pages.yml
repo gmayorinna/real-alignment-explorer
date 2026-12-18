@@ -23,6 +23,14 @@ jobs:
     steps:
       - name: Checkout the dashboard
         uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate public results and run regression checks
+        run: npm run check
       - name: Build static dashboard
         run: node build.mjs
       - name: Configure the existing Pages site
